@@ -1,0 +1,14 @@
+{
+  "territoires": {
+    "FR": {
+      "chat_id": -1005895741595,
+      "titre": "🇫🇷 France",
+      "sujets": {
+        "alertes": 5,
+        "clients": 6,
+        "rappels": 7
+      }
+    }
+  },
+  "admin_chat_id": 6506738131
+}

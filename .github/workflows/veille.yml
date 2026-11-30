@@ -1,0 +1,57 @@
+# Exécution automatique toutes les 30 minutes sur les serveurs gratuits de GitHub (dépôt public).
+# Les clés secrètes viennent des « Secrets » GitHub, jamais du code.
+name: Veille lois Europe
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"      # toutes les 30 minutes (minutes 7 et 37, moins encombrées que :00)
+  workflow_dispatch: {}          # bouton « Run workflow » pour lancer à la main
+
+permissions:
+  contents: write                # pour sauvegarder la base veille.db dans le dépôt
+
+concurrency:
+  group: veille                  # jamais deux exécutions en même temps
+  cancel-in-progress: false
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les outils
+        run: pip install -r requirements.txt
+
+      - name: Lancer la veille
+        env:
+          PISTE_CLIENT_ID: ${{ secrets.PISTE_CLIENT_ID }}
+          PISTE_CLIENT_SECRET: ${{ secrets.PISTE_CLIENT_SECRET }}
+          PISTE_ENV: production
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TZ: Europe/Paris
+        run: python main.py
+
+      - name: Sauvegarder la base dans le dépôt
+        if: always()             # même si la veille a planté, on garde ce qui a été fait
+        env:
+          PISTE_CLIENT_ID: ${{ secrets.PISTE_CLIENT_ID }}
+          PISTE_CLIENT_SECRET: ${{ secrets.PISTE_CLIENT_SECRET }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          git config user.name "veille-bot"
+          git config user.email "veille-bot@users.noreply.github.com"
+          git add veille.db config/telegram.json
+          python verifier_secrets.py --indexes
+          git diff --cached --quiet || git commit -m "Base de veille mise à jour ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git push || (git pull --rebase -X theirs && git push)

@@ -1,0 +1,109 @@
+"""
+Règles simples (sans IA) pour éliminer le bruit évident du Journal officiel français.
+Chaque règle = un motif recherché dans le titre + la raison affichée.
+Ajoutez une ligne ici si un type de texte inutile passe encore.
+"""
+
+from __future__ import annotations
+
+import re
+
+REGLES_EXCLUSION_FR: list[tuple[str, str]] = [
+    # Mesures nominatives
+    (r"\bnominations?\b", "nomination"),
+    (r"délégation de signature", "délégation de signature"),
+    (r"portant affectation|maintien en détachement|\bdétachement\b|radiation des cadres|"
+     r"mise à la retraite|admission à la retraite|titularisation|réintégration|"
+     r"cessation de fonctions|fin de fonctions|intégration dans le corps|tableau d'avancement|"
+     r"liste d'aptitude|portant promotion|promotions? (au|dans le) grade|mise en disponibilité|"
+     r"placement en position",
+     "mesure individuelle de carrière"),
+    (r"légion d'honneur|ordre national du mérite|\bmédailles?\b|décorations?|citation à l'ordre|"
+     r"palmes académiques|mérite agricole|arts et (des )?lettres", "décoration"),
+    (r"changements? de noms?|accès protégé|naturalisation|réintégration dans la nationalité",
+     "mesure individuelle (état civil)"),
+    (r"officiers publics ou ministériels", "nomination d'officier public ou ministériel"),
+    (r"portant désignation|désignation des candidats|désignation d'une autorité",
+     "désignation nominative"),
+    (r"renouvellement des membres|portant composition|membres du conseil|"
+     r"au conseil d'administration", "composition d'un organisme"),
+    # Mesures visant UN organisme nommé
+    (r"portant dissolution|\bdissolution d(e l'|e la |u |es |'une? )", "dissolution d'un organisme nommé"),
+    (r"\bhabilitation\b", "habilitation d'un organisme nommé"),
+    (r"transfert (de|du|d'une (branche|partie)( d'activité)? du) portefeuille|transfert de portefeuille",
+     "opération d'une seule société"),
+    (r"portant agrément d|portant retrait d'agrément|portant reconnaissance d'utilité publique|"
+     r"reconnaissance d'une fondation", "agrément d'un organisme nommé"),
+    # Décisions produit par produit (médicaments, dispositifs médicaux) : visent un produit précis
+    (r"liste des spécialités pharmaceutiques|spécialités pharmaceutiques (remboursables|agréées|prises en charge)|"
+     r"prise en charge de(s)? spécialités?|facturables? en sus|liste des produits et prestations|"
+     r"tarifs? forfaitaires? de responsabilité|conditions d'inscription d(u|e la|es)|"
+     r"inscription (au|sur la) (remboursement|liste)|radiation de la liste|prix de(s)? spécialités?|"
+     r"prix de vente au public|liste des médicaments",
+     "décision visant un produit précis (médicament, dispositif)"),
+    # Diplômes, certifications et cursus de formation : pas d'obligation pour les entreprises
+    (r"certificat d'aptitude professionnelle|\bCAP\b|brevet de technicien|\bBTS\b|baccalauréat|"
+     r"certificat de spécialisation|brevet professionnel|mention complémentaire|"
+     r"portant création du diplôme|diplôme (d'état|national) d|"
+     r"spécialité « [^»]+ » d|portant création de l'option|titres? de formation professionnelle|"
+     r"\bétudes (vétérinaires|médicales|de santé|de pharmacie|d'ingénieur)|référentiel de formation|"
+     r"certification relative aux compétences|programmes? (d'enseignement|de formation)",
+     "diplôme ou formation, pas d'obligation pour les entreprises"),
+    # Listes nominatives d'établissements ou d'organismes
+    (r"(fixant|portant) (la |les )?listes? des établissements|listes? des organismes (habilités|agréés)",
+     "liste nominative d'établissements"),
+    # Mesures ponctuelles de très courte durée
+    (r"^avis n° ?\d+ relatif à (la (ré)?ouverture|la fermeture)|quotas? (et/ou sous-quotas )?de pêche",
+     "mesure ponctuelle (quota de pêche)"),
+    # Recrutement de la fonction publique
+    (r"\bconcours\b|examen professionnel|avis de vacance|vacance d'(un )?emplois?|\bjury\b|"
+     r"\badmis\b", "recrutement de la fonction publique"),
+    # Textes locaux / ponctuels
+    (r"catastrophe naturelle", "texte local (catastrophe naturelle)"),
+    (r"restriction (temporaire )?(de|d'usage de) (la circulation|l'espace aérien|vol)|"
+     r"zone réglementée temporaire|interdiction temporaire de survol|espace aérien",
+     "texte local ou ponctuel (espace aérien / circulation)"),
+    # Contentieux électoral, procédure parlementaire
+    (r"^décision n° ?\d{4}-\d+ (an|sen|elec|pdr|ri|ar)\b", "contentieux électoral"),
+    # Projets en consultation (non suivis)
+    (r"procédure nationale d'opposition|consultation publique|appel à candidatures?|"
+     r"appel à manifestation|^avis relatif à l'extension|^avis relatif à l'élargissement|"
+     r"avis (relatif à un|d'un) projet", "projet ou consultation, pas un texte définitif"),
+]
+
+# Rubriques du sommaire qui ne sont pas des textes juridiques
+RUBRIQUES_SANS_INTERET = re.compile(
+    r"^(commissions?|documents|informations diverses|rapports au parlement|conférence des présidents|"
+    r"office parlementaire|organes? temporaires|ordre du jour|questions|annonces)", re.I)
+
+_REGLES = [(re.compile(m, re.I), r) for m, r in REGLES_EXCLUSION_FR]
+
+
+def est_rectificatif(titre: str) -> bool:
+    return bool(re.search(r"\(rectificatif\)|\brectificatif\b|\berratum\b", titre, re.I))
+
+
+def filtrer_france(titre: str, nature: str) -> tuple[bool, str]:
+    """Renvoie (garder, raison). garder=False -> texte éliminé sans appel à l'IA."""
+    t = titre.strip()
+    if nature in ("Autre", "Information", "Rapport", "Liste", "Communiqué") and RUBRIQUES_SANS_INTERET.search(t):
+        return False, "rubrique du sommaire, pas un texte juridique"
+    if nature in ("Autre", "Information", "Rapport") and not re.search(r"\bdu \d", t):
+        return False, "rubrique du sommaire, pas un texte juridique"
+    if nature == "Vocabulaire":
+        return False, "liste de vocabulaire"
+    for motif, raison in _REGLES:
+        if motif.search(t):
+            return False, raison
+    # Accords internationaux : gardés seulement s'ils touchent fiscalité, douane ou commerce
+    if _ACCORD_INTERNATIONAL.search(t) and not _ACCORD_ECONOMIQUE.search(t):
+        return False, "accord international sans effet économique direct"
+    return True, "à examiner par l'IA"
+
+
+_ACCORD_INTERNATIONAL = re.compile(
+    r"autorisant (l'approbation|la ratification|l'adhésion)|portant publication (de l'accord|de la convention|"
+    r"du protocole|de l'amendement|de l'échange de lettres)", re.I)
+_ACCORD_ECONOMIQUE = re.compile(
+    r"fisca|impôt|imposition|douan|commerc|libre-échange|investissement|sécurité sociale|"
+    r"marchés publics|propriété intellectuelle", re.I)

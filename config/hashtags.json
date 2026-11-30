@@ -1,0 +1,21 @@
+{
+  "_explication": "Liste FIXE des hashtags autorisés. L'IA ne peut choisir que parmi ces mots ; tout autre hashtag est supprimé.",
+  "secteurs": [
+    "#Agriculture", "#Agroalimentaire", "#Artisanat", "#Assurance", "#Audiovisuel",
+    "#Automobile", "#Banque", "#BTP", "#Chimie", "#Commerce", "#Culture", "#Défense",
+    "#Distribution", "#Eau", "#Éducation", "#Énergie", "#Environnement", "#Finance",
+    "#Formation", "#Hôtellerie", "#Immobilier", "#Industrie", "#Logistique", "#Luxe",
+    "#Médias", "#MédicoSocial", "#Pêche", "#Pharmacie", "#PetiteEnfance", "#ProfessionsLibérales",
+    "#Restauration", "#Santé", "#Sécurité", "#ServicesAuxEntreprises", "#Sport", "#Télécoms",
+    "#Textile", "#Tourisme", "#Transport", "#Numérique", "#Aéronautique", "#Maritime",
+    "#Déchets", "#Outremer"
+  ],
+  "themes": [
+    "#Fiscalité", "#Social", "#DroitDuTravail", "#Salaires", "#Retraite", "#Normes",
+    "#Sanctions", "#Aides", "#MarchésPublics", "#Concurrence", "#Consommation", "#Prix",
+    "#DonnéesPersonnelles", "#Cybersécurité", "#IA", "#Climat", "#RSE", "#Douane",
+    "#Export", "#Comptabilité", "#Facturation", "#SécuritéSociale", "#Logement",
+    "#Mobilité", "#Licences", "#Étiquetage", "#Sanitaire", "#ConventionsCollectives",
+    "#Apprentissage", "#PrixÉnergie", "#Urbanisme", "#PropriétéIntellectuelle"
+  ]
+}

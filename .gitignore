@@ -1,0 +1,12 @@
+# Secrets : ne JAMAIS publier
+.env
+
+# Notes personnelles du projet (contiennent votre prénom) : non publiées dans le dépôt public
+Claude.md
+CLAUDE.md
+
+# Fichiers techniques de Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

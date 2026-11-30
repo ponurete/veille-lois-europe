@@ -1,0 +1,257 @@
+"""
+Exemples d'entreprises RÉELLES — zéro invention.
+
+L'IA ne donne que des critères (code d'activité, tailles). Ce module interroge un registre
+officiel et recopie TELS QUELS les noms renvoyés. Les réponses brutes sont conservées comme preuve,
+et verifier_exemples() contrôle que chaque nom affiché figure bien dans ces réponses.
+
+Sources :
+  🇫🇷 API Recherche d'entreprises de l'État (gratuite, sans clé)
+  Secours : Wikidata (entreprises réelles, surtout les grandes) — affiché « (source : Wikidata) »
+"""
+
+from __future__ import annotations
+
+import time
+
+import requests
+
+API_FR = "https://recherche-entreprises.api.gouv.fr/search"
+FICHE_FR = "https://annuaire-entreprises.data.gouv.fr/entreprise/{siren}"
+WIKIDATA_SPARQL = "https://query.wikidata.org/sparql"
+ENTETE = {"User-Agent": "VeilleLoisEurope/0.1 (projet personnel de veille reglementaire)"}
+TIMEOUT = 30
+
+# Tailles -> critères du registre français
+TRANCHES_FR = {
+    "micro": "00,01",            # 0 à 2 salariés
+    "TPE": "01,02,03",           # 1 à 9 salariés
+    "PME": "11,12,21,22,31",     # 10 à 249 salariés
+}
+CATEGORIES_FR = {"ETI": "ETI", "GE": "GE"}
+
+# Codes « fourre-tout » ou publics : ils renverraient des exemples hors sujet -> pas de recherche
+CODES_TROP_VAGUES = {"94.99Z", "99.00Z", "96.09Z", "82.99Z", "94.91Z", "94.92Z"}
+
+
+def code_utilisable(code: str | None) -> bool:
+    return bool(code) and code not in CODES_TROP_VAGUES and not code.startswith("84.")
+WIKIDATA_PAYS = {"FR": "Q142"}
+
+
+def _get(url, params, essais=3, **kw):
+    for i in range(essais):
+        try:
+            r = requests.get(url, params=params, timeout=TIMEOUT, headers=ENTETE, **kw)
+            if r.status_code == 429:
+                time.sleep(2 * (i + 1))
+                continue
+            r.raise_for_status()
+            return r.json()
+        except requests.RequestException:
+            if i == essais - 1:
+                raise
+            time.sleep(2 * (i + 1))
+    return None
+
+
+# --- France : registre officiel ---------------------------------------------
+
+def rechercher_fr(code_naf: str, *, tranches: str | None = None, categories: str | None = None,
+                  mot: str | None = None, departements: str | None = None, nombre: int = 25) -> dict:
+    params = {"activite_principale": code_naf, "etat_administratif": "A", "per_page": nombre}
+    if mot:
+        params["q"] = mot
+    if departements:
+        params["departement"] = departements
+    if tranches:
+        params["tranche_effectif_salarie"] = tranches
+    if categories:
+        params["categorie_entreprise"] = categories
+    time.sleep(0.2)  # l'API autorise ~7 requêtes/seconde
+    rep = _get(API_FR, params) or {}
+    return {"source": "registre_fr", "requete": params, "reponse": rep}
+
+
+def _exemples_depuis_fr(brut: dict, maxi: int) -> list[dict]:
+    sortie = []
+    for e in (brut.get("reponse") or {}).get("results", []) or []:
+        siege = e.get("siege") or {}
+        if e.get("etat_administratif") != "A" or siege.get("etat_administratif") not in (None, "A"):
+            continue
+        nom, siren = e.get("nom_complet"), e.get("siren")
+        if not nom or not siren:
+            continue
+        # Uniquement des entreprises : on écarte administrations (7…), organismes sociaux (8…),
+        # associations, syndicats et fondations (9…)
+        # Entrepreneurs individuels (1…) aussi écartés : leur nom est celui d'une personne privée.
+        if str(e.get("nature_juridique") or "")[:1] in ("1", "7", "8", "9"):
+            continue
+        ville = siege.get("libelle_commune") or ""
+        if (brut.get("requete") or {}).get("departement"):
+            # Filtre géographique : on affiche la ville de l'établissement situé dans la zone visée
+            locaux = [m for m in e.get("matching_etablissements") or []
+                      if m.get("etat_administratif") == "A" and m.get("libelle_commune")]
+            if not locaux:
+                continue
+            ville = locaux[0]["libelle_commune"]
+        sortie.append({
+            "nom": nom,                                     # recopié tel quel
+            "ville": ville,
+            "pays": "France",
+            "lien": FICHE_FR.format(siren=siren),
+            "identifiant": siren,
+            "source": "registre_fr",
+        })
+        if len(sortie) >= maxi:
+            break
+    return sortie
+
+
+def exemples_france(criteres: list[dict], tailles: list[str], maxi: int = 4) -> tuple[list[dict], list[dict]]:
+    """
+    criteres : [{"code_naf": "88.91A", "mot": "creche" | None, "departements": "2A,2B" | None}, …]
+               (code vérifié dans la nomenclature officielle ; mot et départements sont des filtres
+               OBLIGATOIRES : on ne les abandonne jamais, quitte à n'avoir aucun exemple)
+    tailles  : ["TPE", "PME", "GE"…] (fournies par l'IA)
+    Renvoie (exemples affichés, réponses brutes).
+    Mélange grandes entreprises et PME quand c'est possible.
+    """
+    criteres = [c for c in criteres if code_utilisable(c.get("code_naf"))]
+    bruts, exemples, vus = [], [], set()
+    petites = ",".join(sorted({x for t in tailles if t in TRANCHES_FR for x in TRANCHES_FR[t].split(",")}))
+    grandes = ",".join(CATEGORIES_FR[t] for t in tailles if t in CATEGORIES_FR)
+    if not petites and not grandes:     # tailles non précisées : on mélange
+        petites, grandes = TRANCHES_FR["PME"], "GE,ETI"
+
+    def ajouter(brut, combien):
+        bruts.append(brut)
+        for ex in _exemples_depuis_fr(brut, combien + 10):
+            if ex["identifiant"] not in vus and combien > 0:
+                vus.add(ex["identifiant"])
+                exemples.append(ex)
+                combien -= 1
+
+    def filtres(c):
+        return {"mot": c.get("mot") or None, "departements": c.get("departements") or None}
+
+    for c in criteres:
+        if len(exemples) >= maxi:
+            break
+        try:
+            if grandes:
+                ajouter(rechercher_fr(c["code_naf"], categories=grandes, **filtres(c)), 1)
+            if petites:
+                ajouter(rechercher_fr(c["code_naf"], tranches=petites, **filtres(c)), 1)
+        except requests.RequestException:
+            continue
+
+    # Compléter avec le premier profil (mêmes filtres, toutes tailles) si on a peu d'exemples
+    if criteres and len(exemples) < maxi:
+        try:
+            ajouter(rechercher_fr(criteres[0]["code_naf"], **filtres(criteres[0])), maxi - len(exemples))
+        except requests.RequestException:
+            pass
+
+    # Wikidata ne sait filtrer ni par mot ni par département : secours seulement sans ces filtres
+    if not exemples and criteres and not any(c.get("mot") or c.get("departements") for c in criteres):
+        try:
+            ex_wd, brut_wd = exemples_wikidata("FR", criteres, maxi)
+            bruts.extend(brut_wd)
+            exemples.extend(ex_wd)
+        except requests.RequestException:
+            pass
+    return exemples[:maxi], bruts
+
+
+# --- Secours : Wikidata --------------------------------------------------------
+
+REQUETE_WIKIDATA = """
+SELECT DISTINCT ?ent ?entLabel ?villeLabel WHERE {{
+  ?secteur wdt:P4496 "{nace}" .
+  ?ent wdt:P452 ?secteur ; wdt:P17 wd:{pays} .
+  FILTER NOT EXISTS {{ ?ent wdt:P576 ?dissolution }}
+  FILTER NOT EXISTS {{ ?ent wdt:P1366 ?remplacee }}
+  FILTER NOT EXISTS {{ ?ent wdt:P2770 ?raison }}
+  # Preuve d'activité récente : effectif ou chiffre d'affaires déclaré en 2020 ou après
+  {{ ?ent p:P1128/pq:P585 ?quand }} UNION {{ ?ent p:P2139/pq:P585 ?quand }}
+  FILTER(YEAR(?quand) >= 2020)
+  OPTIONAL {{ ?ent wdt:P159 ?ville }}
+  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "fr,en". }}
+}} LIMIT 10
+"""
+
+
+def exemples_wikidata(pays: str, criteres: list[dict], maxi: int = 4) -> tuple[list[dict], list[dict]]:
+    if pays not in WIKIDATA_PAYS:
+        return [], []
+    exemples, bruts, vus = [], [], set()
+    for c in criteres:
+        code = c.get("code_naf") or ""
+        if len(code) < 5:
+            continue
+        # 56.10C -> on essaie 56.10, puis 56.1, puis 56 (codes NACE européens, du plus précis au plus large)
+        lignes = []
+        for nace in (code[:5], code[:4], code[:2]):
+            requete = REQUETE_WIKIDATA.format(nace=nace, pays=WIKIDATA_PAYS[pays])
+            rep = _get(WIKIDATA_SPARQL, {"query": requete, "format": "json"})
+            bruts.append({"source": "wikidata", "requete": {"nace": nace, "pays": pays}, "reponse": rep})
+            lignes = _lignes_wikidata(rep)
+            if lignes:
+                break
+        for b in lignes:
+            qid = b["ent"]["value"].rsplit("/", 1)[-1]
+            nom = b.get("entLabel", {}).get("value", "")
+            if qid in vus or not nom or nom == qid:
+                continue
+            vus.add(qid)
+            exemples.append({"nom": nom, "ville": b.get("villeLabel", {}).get("value", ""),
+                             "pays": pays, "lien": b["ent"]["value"], "identifiant": qid,
+                             "source": "wikidata"})
+            if len(exemples) >= maxi:
+                return exemples, bruts
+    return exemples, bruts
+
+
+def _lignes_wikidata(rep) -> list[dict]:
+    res = rep.get("results") if isinstance(rep, dict) else None
+    lignes = res.get("bindings") if isinstance(res, dict) else None
+    return [b for b in (lignes or []) if isinstance(b, dict) and "ent" in b]
+
+
+# --- Contrôle anti-invention -------------------------------------------------
+
+def noms_dans_reponses(bruts: list[dict]) -> set[tuple[str, str]]:
+    """Tous les couples (identifiant, nom) réellement présents dans les réponses des bases."""
+    trouves = set()
+    for b in bruts:
+        rep = b.get("reponse") or {}
+        if b.get("source") == "registre_fr":
+            for e in rep.get("results", []) or []:
+                trouves.add((e.get("siren"), e.get("nom_complet")))
+        elif b.get("source") == "wikidata":
+            for x in _lignes_wikidata(rep):
+                trouves.add((x["ent"]["value"].rsplit("/", 1)[-1], x.get("entLabel", {}).get("value")))
+    return trouves
+
+
+def alleger_bruts(bruts: list[dict]) -> list[dict]:
+    """Version compacte des réponses des bases, conservée comme preuve : uniquement les champs
+    nécessaires au contrôle anti-invention (identifiant + nom exact)."""
+    sortie = []
+    for b in bruts:
+        rep = b.get("reponse") or {}
+        if b.get("source") == "registre_fr":
+            rep = {"results": [{"siren": e.get("siren"), "nom_complet": e.get("nom_complet")}
+                               for e in rep.get("results", []) or []]}
+        elif b.get("source") == "wikidata":
+            rep = {"results": {"bindings": [{"ent": x["ent"], "entLabel": x.get("entLabel", {})}
+                                            for x in _lignes_wikidata(rep)]}}
+        sortie.append({"source": b.get("source"), "requete": b.get("requete"), "reponse": rep})
+    return sortie
+
+
+def verifier_exemples(exemples: list[dict], bruts: list[dict]) -> list[str]:
+    """Renvoie la liste des noms affichés qui NE figurent PAS dans les réponses (doit être vide)."""
+    connus = noms_dans_reponses(bruts)
+    return [e["nom"] for e in exemples if (e.get("identifiant"), e.get("nom")) not in connus]
