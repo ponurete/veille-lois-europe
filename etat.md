@@ -3,7 +3,7 @@
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
 | 🇫🇷 France | ✅ | 01/12 09h48 | — | 7 |
-| 🇪🇺 Union européenne | ✅ | 01/12 10h06 | — | 16 |
+| 🇪🇺 Union européenne | ✅ | 01/12 12h21 | — | 16 |
 
 - Textes en attente de l'IA : 0
 - Plantages consécutifs : 0
