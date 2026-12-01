@@ -2,9 +2,9 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 01/12 20h58 | — | 7 |
-| 🇪🇺 Union européenne | ✅ | 01/12 20h58 | — | 20 |
-| 🇬🇧 Royaume-Uni | ✅ | 01/12 20h58 | — | 23 |
+| 🇫🇷 France | ✅ | 01/12 22h57 | — | 7 |
+| 🇪🇺 Union européenne | ✅ | 01/12 22h57 | — | 20 |
+| 🇬🇧 Royaume-Uni | ✅ | 01/12 22h57 | — | 23 |
 | 🇩🇪 Allemagne | ✅ | 01/12 21h01 | — | 4 |
 
 - Textes en attente de l'IA : 5
