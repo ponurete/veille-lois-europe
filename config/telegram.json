@@ -8,7 +8,17 @@
         "clients": 6,
         "rappels": 7
       }
+    },
+    "EU": {
+      "chat_id": -1005767756049,
+      "titre": "🇪🇺 Union européenne",
+      "sujets": {
+        "alertes": 3,
+        "clients": 4,
+        "rappels": 5
+      }
     }
   },
-  "admin_chat_id": 6506738131
+  "admin_chat_id": 6506738131,
+  "admin_teste": true
 }

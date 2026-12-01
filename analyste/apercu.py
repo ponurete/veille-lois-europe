@@ -18,7 +18,8 @@ def apercu(ligne) -> str:
     c = a["concerne"]
     lignes = [f"{pastille(a['date_entree_vigueur'])} [{a['type_texte']}] {a['titre_court'] or ligne['titre']}",
               f"📌 En bref : {a['en_bref']}"]
-    vig = _d(a["date_entree_vigueur"]) + (" (par défaut : lendemain de la publication)" if a["date_estimee"] else "")
+    regle = a.get("regle_date") or ("lendemain de la publication" if a["date_estimee"] else None)
+    vig = _d(a["date_entree_vigueur"]) + (f" ({regle})" if regle else "")
     lignes.append(f"📅 En vigueur : {vig}")
     for e in a["echeances"]:
         lignes.append(f"   • {_d(e['date'])} : {e['description']}")

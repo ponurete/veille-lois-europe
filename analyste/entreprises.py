@@ -36,7 +36,38 @@ CODES_TROP_VAGUES = {"94.99Z", "99.00Z", "96.09Z", "82.99Z", "94.91Z", "94.92Z"}
 
 def code_utilisable(code: str | None) -> bool:
     return bool(code) and code not in CODES_TROP_VAGUES and not code.startswith("84.")
-WIKIDATA_PAYS = {"FR": "Q142"}
+WIKIDATA_PAYS = {
+    "FR": "Q142", "DE": "Q183", "IT": "Q38", "ES": "Q29", "NL": "Q55", "BE": "Q31", "PL": "Q36", "AT": "Q40",
+    "SE": "Q34", "DK": "Q35", "FI": "Q33", "IE": "Q27", "PT": "Q45", "LU": "Q32", "GR": "Q41", "CZ": "Q213",
+    "SK": "Q214", "HU": "Q28", "RO": "Q218", "BG": "Q219", "HR": "Q224", "SI": "Q215", "EE": "Q191",
+    "LV": "Q211", "LT": "Q37", "CY": "Q229", "MT": "Q233",
+}
+PAYS_UE = list(WIKIDATA_PAYS)
+
+
+def exemples_ue(criteres: list[dict], tailles: list[str], maxi: int = 4) -> tuple[list[dict], list[dict]]:
+    """Texte de l'UE : registre officiel français (le seul registre national gratuit consultable par secteur),
+    complété par Wikidata pour les autres pays de l'UE. Le pays de chaque entreprise est précisé."""
+    criteres = [{"code_naf": c.get("code_naf"), "mot": c.get("mot")} for c in criteres]   # pas de département
+    # Texte européen : on montre d'abord de grandes entreprises (plus parlantes), puis des PME
+    ex, bruts = exemples_france(criteres, ["GE", "ETI"], maxi=maxi)
+    if len(ex) < 2:
+        ex2, bruts2 = exemples_france(criteres, tailles or ["PME"], maxi=maxi)
+        vus = {e["identifiant"] for e in ex}
+        ex += [e for e in ex2 if e["identifiant"] not in vus]
+        bruts += bruts2
+    if ex:
+        return ex[:maxi], bruts
+    # Dernier recours : Wikidata, une seule entreprise par pays
+    try:
+        autres, bruts_wd = exemples_wikidata([p for p in PAYS_UE if p != "FR"],
+                                             [c for c in criteres if code_utilisable(c.get("code_naf"))], maxi=10)
+    except requests.RequestException:
+        return [], bruts
+    par_pays = {}
+    for e in autres:
+        par_pays.setdefault(e["pays"], e)
+    return list(par_pays.values())[:maxi], bruts + bruts_wd
 
 
 def _get(url, params, essais=3, **kw):
@@ -167,9 +198,10 @@ def exemples_france(criteres: list[dict], tailles: list[str], maxi: int = 4) -> 
 # --- Secours : Wikidata --------------------------------------------------------
 
 REQUETE_WIKIDATA = """
-SELECT DISTINCT ?ent ?entLabel ?villeLabel WHERE {{
+SELECT DISTINCT ?ent ?entLabel ?villeLabel ?paysLabel WHERE {{
+  VALUES ?pays {{ {pays} }}
   ?secteur wdt:P4496 "{nace}" .
-  ?ent wdt:P452 ?secteur ; wdt:P17 wd:{pays} .
+  ?ent wdt:P452 ?secteur ; wdt:P17 ?pays .
   FILTER NOT EXISTS {{ ?ent wdt:P576 ?dissolution }}
   FILTER NOT EXISTS {{ ?ent wdt:P1366 ?remplacee }}
   FILTER NOT EXISTS {{ ?ent wdt:P2770 ?raison }}
@@ -182,8 +214,11 @@ SELECT DISTINCT ?ent ?entLabel ?villeLabel WHERE {{
 """
 
 
-def exemples_wikidata(pays: str, criteres: list[dict], maxi: int = 4) -> tuple[list[dict], list[dict]]:
-    if pays not in WIKIDATA_PAYS:
+def exemples_wikidata(pays: str | list[str], criteres: list[dict], maxi: int = 4) -> tuple[list[dict], list[dict]]:
+    """pays : un code (« FR ») ou une liste de codes (pays de l'UE)."""
+    codes = [pays] if isinstance(pays, str) else list(pays)
+    qids = " ".join(f"wd:{WIKIDATA_PAYS[c]}" for c in codes if c in WIKIDATA_PAYS)
+    if not qids:
         return [], []
     exemples, bruts, vus = [], [], set()
     for c in criteres:
@@ -193,9 +228,9 @@ def exemples_wikidata(pays: str, criteres: list[dict], maxi: int = 4) -> tuple[l
         # 56.10C -> on essaie 56.10, puis 56.1, puis 56 (codes NACE européens, du plus précis au plus large)
         lignes = []
         for nace in (code[:5], code[:4], code[:2]):
-            requete = REQUETE_WIKIDATA.format(nace=nace, pays=WIKIDATA_PAYS[pays])
+            requete = REQUETE_WIKIDATA.format(nace=nace, pays=qids)
             rep = _get(WIKIDATA_SPARQL, {"query": requete, "format": "json"})
-            bruts.append({"source": "wikidata", "requete": {"nace": nace, "pays": pays}, "reponse": rep})
+            bruts.append({"source": "wikidata", "requete": {"nace": nace, "pays": codes}, "reponse": rep})
             lignes = _lignes_wikidata(rep)
             if lignes:
                 break
@@ -206,8 +241,8 @@ def exemples_wikidata(pays: str, criteres: list[dict], maxi: int = 4) -> tuple[l
                 continue
             vus.add(qid)
             exemples.append({"nom": nom, "ville": b.get("villeLabel", {}).get("value", ""),
-                             "pays": pays, "lien": b["ent"]["value"], "identifiant": qid,
-                             "source": "wikidata"})
+                             "pays": b.get("paysLabel", {}).get("value", ""), "lien": b["ent"]["value"],
+                             "identifiant": qid, "source": "wikidata"})
             if len(exemples) >= maxi:
                 return exemples, bruts
     return exemples, bruts

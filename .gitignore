@@ -5,6 +5,11 @@
 Claude.md
 CLAUDE.md
 
+# Bases de données : la vraie base vit dans la branche « base » du dépôt (gérée par GitHub),
+# la base d'essai reste sur votre PC
+veille.db
+essai.db
+
 # Fichiers techniques de Python
 __pycache__/
 *.pyc

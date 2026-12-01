@@ -55,6 +55,7 @@ def surveiller_source(con, tg, cfg, source: str, ok: bool, erreur: str = "") -> 
         db.ecrire_etat(con, f"source_ok:{source}", maintenant().isoformat())
         db.ecrire_etat(con, f"source_alerte:{source}", None)
         return
+    db.ecrire_etat(con, f"source_erreur:{source}", f"{maintenant():%d/%m/%Y %H:%M} UTC — {erreur[:300]}")
     dernier = db.lire_etat(con, f"source_ok:{source}")
     if dernier is None:
         db.ecrire_etat(con, f"source_ok:{source}", maintenant().isoformat())
@@ -65,38 +66,33 @@ def surveiller_source(con, tg, cfg, source: str, ok: bool, erreur: str = "") -> 
         db.ecrire_etat(con, f"source_alerte:{source}", maintenant().isoformat())
 
 
-def traiter_france(con, tg, cfg, ia, publier: bool) -> None:
-    import pipeline_france as p
-    from collecteur.france import ClientLegifrance, ErreurLegifrance
+def traiter(con, tg, cfg, ia, terr, publier: bool) -> None:
+    import pipeline as p
 
-    print("\n🇫🇷 FRANCE")
+    print(f"\n{terr.nom}")
+    source_ok = True
     try:
-        legi = ClientLegifrance()
-        n = p.collecter(con, legi)
-        surveiller_source(con, tg, cfg, "Légifrance (JORF)", True)
+        n = p.collecter(con, terr)
+        surveiller_source(con, tg, cfg, terr.nom, True)
         print(f"   {n} nouveaux textes")
-    except ErreurLegifrance as ex:
-        print(f"   ❌ Légifrance : {ex}")
-        surveiller_source(con, tg, cfg, "Légifrance (JORF)", False, str(ex))
-        legi = None
-    if legi and ia.utilisable("tri"):
-        s = p.trier(con, legi, ia, maxi=MAX_TRI_PAR_EXECUTION)
-        print(f"   tri : {s}")
-    if legi and ia.utilisable("analyse"):
-        s = p.analyser(con, legi, ia, maxi=MAX_ANALYSES_PAR_EXECUTION)
-        print(f"   analyse : {s}")
+    except terr.erreurs_source as ex:
+        print(f"   ❌ Source injoignable : {ex}")
+        surveiller_source(con, tg, cfg, terr.nom, False, str(ex))
+        source_ok = False
+    if source_ok and ia.utilisable("tri"):
+        print(f"   tri : {p.trier(con, terr, ia, maxi=MAX_TRI_PAR_EXECUTION)}")
+    if source_ok and ia.utilisable("analyse"):
+        print(f"   analyse : {p.analyser(con, terr, ia, maxi=MAX_ANALYSES_PAR_EXECUTION)}")
 
-    groupe = cfg["territoires"].get("FR")
+    groupe = cfg["territoires"].get(terr.code)
     if not (publier and tg and groupe):
-        print("   (publication désactivée ou groupe Telegram France non installé)")
+        print(f"   (publication désactivée ou groupe Telegram {terr.nom} non installé : alertes gardées en attente)")
         return
-    publier_alertes(con, tg, groupe, "FR")
-    envoyer_rappels(con, tg, groupe, "FR")
-    if legi:
-        traiter_rectificatifs(con, tg, ia, groupe, "FR", lambda l: p.charger_contenu(con, legi, l))
-
-
-TERRITOIRES = {"FR": traiter_france}
+    publier_alertes(con, tg, groupe, terr.code, afficher_pays=terr.afficher_pays)
+    envoyer_rappels(con, tg, groupe, terr.code)
+    if source_ok:
+        traiter_rectificatifs(con, tg, ia, groupe, terr.code, lambda l: p.charger_contenu(con, terr, l),
+                              trouver_origine=lambda l: terr.origine_du_rectificatif(con, l))
 
 
 def main() -> int:
@@ -116,11 +112,13 @@ def main() -> int:
     for m in ia.verifier():
         print(m)
 
+    from territoires import TERRITOIRES
+
     plantage = False
-    for code, traiter in TERRITOIRES.items():
+    for code, classe in TERRITOIRES.items():
         ia.territoire = code
         try:
-            traiter(con, tg, cfg, ia, publier=not args.sans_publication)
+            traiter(con, tg, cfg, ia, classe(), publier=not args.sans_publication)
         except Exception:                       # un territoire en panne ne bloque pas les autres
             plantage = True
             print(f"❌ Plantage pendant le territoire {code} :\n{traceback.format_exc()}")
@@ -147,7 +145,36 @@ def main() -> int:
         print(f"   {r['territoire']} · {r['tache']:<9} · {r['fournisseur']}:{r['modele']} : "
               f"{r['reussis']} réussis, {r['echecs']} échecs")
     print(f"   File d'attente IA : {attente} texte(s)")
+    ecrire_etat_md(con, plantage, attente)
     return 1 if plantage else 0
+
+
+def ecrire_etat_md(con, plantage: bool, attente: int) -> None:
+    """Petit tableau de bord texte (etat.md), lisible directement sur la page GitHub du dépôt.
+    Volontairement limité à la journée : il change au plus quelques fois par jour."""
+    from territoires import TERRITOIRES
+    jour = dt.date.today()
+    lignes = [f"# État de la veille — {jour:%d/%m/%Y}", "",
+              "| Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |",
+              "|---|---|---|---|---|"]
+    for code, classe in TERRITOIRES.items():
+        nom = classe.nom
+        ok = db.lire_etat(con, f"source_ok:{nom}") or db.lire_etat(con, "source_ok:Légifrance (JORF)") if code == "FR" \
+            else db.lire_etat(con, f"source_ok:{nom}")
+        ok_txt = dt.datetime.fromisoformat(ok).astimezone().strftime("%d/%m %Hh%M") if ok else "—"
+        en_panne = ok is None or dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(ok) > dt.timedelta(hours=6)
+        err = db.lire_etat(con, f"source_erreur:{nom}") or "—"
+        n = con.execute("""SELECT COUNT(*) FROM messages_telegram m JOIN textes t ON t.id=m.texte_id
+                           WHERE t.territoire=? AND m.type='alerte' AND substr(m.envoye_le,1,10)=?""",
+                        (code, jour.isoformat())).fetchone()[0]
+        lignes.append(f"| {nom} | {'⚠️ en panne' if en_panne else '✅'} | {ok_txt} | {err if en_panne else '—'} | {n} |")
+    lignes += ["", f"- Textes en attente de l'IA : {attente}",
+               f"- Plantages consécutifs : {db.lire_etat(con, 'plantages_consecutifs', '0')}", "",
+               "## Appels à l'IA aujourd'hui", "", "| Territoire | Tâche | Modèle | Réussis | Échecs |", "|---|---|---|---|---|"]
+    for r in db.bilan_appels_ia(con):
+        lignes.append(f"| {r['territoire']} | {r['tache']} | {r['fournisseur']}:{r['modele']} | {r['reussis']} | {r['echecs']} |")
+    from commun import RACINE
+    (RACINE / "etat.md").write_text("\n".join(lignes) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

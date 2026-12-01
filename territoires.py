@@ -1,0 +1,126 @@
+"""
+Description de chaque territoire : sa source, ses règles de tri, sa règle de date par défaut,
+sa nomenclature d'activités et son registre d'entreprises. Le reste de la chaîne est commun (pipeline.py).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import re
+
+from analyste.entreprises import exemples_france, exemples_ue
+from collecteur import ue as eurlex
+from collecteur.france import ClientLegifrance, ErreurLegifrance, choisir_numero
+from trieur import est_rectificatif, filtrer_france, filtrer_ue
+
+
+class Territoire:
+    code = ""
+    nom = ""
+    pays = ""                         # pour la consigne d'analyse (« français », « de l'Union européenne »)
+    nomenclature = "NAF rév. 2 (France)"
+    delai_defaut = 1
+    libelle_defaut = "lendemain de la publication"
+    afficher_pays = False             # afficher le pays de chaque entreprise (textes de l'UE)
+    geographie = True                 # filtre par département possible (registre français)
+    erreurs_source: tuple = ()
+
+    def nouveaux_textes(self, jour: dt.date | None = None) -> list[dict]:
+        """[{source_id, titre, nature, date_publication (date), lien}]"""
+        raise NotImplementedError
+
+    def filtrer(self, titre: str, nature: str) -> tuple[bool, str]:
+        raise NotImplementedError
+
+    def est_rectificatif(self, source_id: str, titre: str) -> bool:
+        raise NotImplementedError
+
+    def texte_complet(self, source_id: str) -> dict:
+        """{notice, contenu, nor, titre?}"""
+        raise NotImplementedError
+
+    def extrait_pour_ia(self, contenu: str, limite: int) -> str:
+        return contenu[:limite]
+
+    def exemples(self, criteres: list[dict], tailles: list[str]) -> tuple[list[dict], list[dict]]:
+        raise NotImplementedError
+
+    def origine_du_rectificatif(self, con, ligne) -> str | None:
+        """Identifiant (en base) du texte corrigé par ce rectificatif."""
+        titre = re.sub(r"\s*\((rectificatif|erratum)\)\s*$", "", ligne["titre"], flags=re.I).strip()
+        r = con.execute("SELECT id FROM textes WHERE territoire=? AND titre=? AND id<>?",
+                        (self.code, titre, ligne["id"])).fetchone()
+        return r["id"] if r else None
+
+
+class France(Territoire):
+    code, nom, pays = "FR", "🇫🇷 France", "français"
+    erreurs_source = (ErreurLegifrance,)
+
+    def __init__(self):
+        self._legi = None
+
+    @property
+    def legi(self) -> ClientLegifrance:
+        if self._legi is None:
+            self._legi = ClientLegifrance()
+        return self._legi
+
+    def nouveaux_textes(self, jour=None):
+        numeros = self.legi.derniers_numeros(combien=10)
+        numero = choisir_numero(numeros, jour) if jour else None
+        textes = []
+        for n in ([numero] if numero else numeros[:3]):        # sans date : les 3 derniers JO (rattrapage)
+            for t in self.legi.textes_du_numero(n):
+                textes.append({"source_id": t.id, "titre": t.titre, "nature": t.nature,
+                               "date_publication": t.date_publication, "lien": t.lien})
+        return textes
+
+    def filtrer(self, titre, nature):
+        return filtrer_france(titre, nature)
+
+    def est_rectificatif(self, source_id, titre):
+        return est_rectificatif(titre)
+
+    def texte_complet(self, source_id):
+        return self.legi.texte_complet(source_id)
+
+    def exemples(self, criteres, tailles):
+        return exemples_france(criteres, tailles)
+
+
+class UnionEuropeenne(Territoire):
+    code, nom = "EU", "🇪🇺 Union européenne"
+    pays = "de l'Union européenne (applicable dans les 27 États membres)"
+    nomenclature = "NACE rév. 2 européenne, sous sa forme détaillée NAF (format NN.NNX)"
+    delai_defaut = 20                 # art. 297 TFUE : 20e jour suivant la publication si l'acte ne dit rien
+    libelle_defaut = "20 jours après la publication"
+    afficher_pays = True
+    geographie = False
+    erreurs_source = (eurlex.ErreurEurLex,)
+
+    def nouveaux_textes(self, jour=None):
+        return [{"source_id": a.celex, "titre": a.titre or f"Rectificatif CELEX {a.celex}", "nature": a.nature,
+                 "date_publication": a.date_publication, "lien": a.lien}
+                for a in eurlex.derniers_actes() if jour is None or a.date_publication == jour]
+
+    def filtrer(self, titre, nature):
+        return filtrer_ue(titre, nature)
+
+    def est_rectificatif(self, source_id, titre):
+        return eurlex.est_rectificatif_celex(source_id)
+
+    def texte_complet(self, source_id):
+        return eurlex.texte_complet(source_id)
+
+    def extrait_pour_ia(self, contenu, limite):
+        return eurlex.extrait_pour_ia(contenu, limite)
+
+    def exemples(self, criteres, tailles):
+        return exemples_ue(criteres, tailles)
+
+    def origine_du_rectificatif(self, con, ligne):
+        return f"EU:{eurlex.celex_d_origine(ligne['source_id'])}"
+
+
+TERRITOIRES = {"FR": France, "EU": UnionEuropeenne}

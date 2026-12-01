@@ -40,7 +40,7 @@ def _message_publie(con, texte_id: str, type_: str = "alerte"):
 
 
 def publier_alertes(con, tg: ClientTelegram, groupe: dict, territoire: str, *, prefixe_pays: str | None = None,
-                    aujourd_hui: dt.date | None = None, log=print) -> int:
+                    afficher_pays: bool = False, aujourd_hui: dt.date | None = None, log=print) -> int:
     aujourd_hui = aujourd_hui or dt.date.today()
     n = 0
     for l in db.textes_par_statut(con, territoire, "analyse"):
@@ -50,7 +50,8 @@ def publier_alertes(con, tg: ClientTelegram, groupe: dict, territoire: str, *, p
         analyse = json.loads(l["analyse_json"])
         exemples = json.loads(l["exemples_json"] or "[]")
         sujet = groupe["sujets"]["alertes" if l["categorie"] == "ENTREPRISES" else "clients"]
-        texte = message_alerte(dict(l), analyse, exemples, aujourd_hui=aujourd_hui, prefixe_pays=prefixe_pays)
+        texte = message_alerte(dict(l), analyse, exemples, aujourd_hui=aujourd_hui, prefixe_pays=prefixe_pays,
+                               afficher_pays=afficher_pays)
         try:
             res = tg.envoyer(groupe["chat_id"], texte, sujet_id=sujet, boutons=boutons_alerte(dict(l)))
         except ErreurTelegram as ex:
@@ -118,14 +119,20 @@ def titre_d_origine(titre_rectificatif: str) -> str:
 
 
 def traiter_rectificatifs(con, tg: ClientTelegram, ia: ClientIA, groupe: dict, territoire: str, charger_contenu,
-                          log=print) -> int:
-    """charger_contenu(ligne) -> (notice, contenu) : fourni par le collecteur du territoire."""
+                          trouver_origine=None, log=print) -> int:
+    """charger_contenu(ligne) -> (notice, contenu) : fourni par le collecteur du territoire.
+    trouver_origine(ligne) -> identifiant du texte corrigé (par défaut : même titre sans « (rectificatif) »)."""
     n = 0
     for l in db.textes_par_statut(con, territoire, "rectificatif"):
+        if trouver_origine:
+            id_origine = trouver_origine(l)
+        else:
+            r = con.execute("SELECT id FROM textes WHERE territoire=? AND titre=? AND id<>?",
+                            (territoire, titre_d_origine(l["titre"]), l["id"])).fetchone()
+            id_origine = r["id"] if r else None
         origine = con.execute(
-            """SELECT t.id, m.chat_id, m.sujet_id, m.message_id FROM textes t
-               JOIN messages_telegram m ON m.texte_id = t.id AND m.type = 'alerte'
-               WHERE t.territoire=? AND t.titre=?""", (territoire, titre_d_origine(l["titre"]))).fetchone()
+            """SELECT m.texte_id AS id, m.chat_id, m.sujet_id, m.message_id FROM messages_telegram m
+               WHERE m.texte_id=? AND m.type='alerte'""", (id_origine,)).fetchone() if id_origine else None
         if not origine:
             # Le texte corrigé n'a jamais été publié (écarté, ou antérieur au logiciel) : rien à faire
             db.maj_texte(con, l["id"], statut="rectificatif_sans_original")

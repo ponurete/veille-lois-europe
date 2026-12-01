@@ -37,7 +37,7 @@ def _ville(ex: dict) -> str:
 
 
 def message_alerte(texte: dict, analyse: dict, exemples: list[dict], *, aujourd_hui: dt.date | None = None,
-                   prefixe_pays: str | None = None) -> str:
+                   prefixe_pays: str | None = None, afficher_pays: bool = False) -> str:
     """texte : ligne de la base (titre, categorie, lien…) ; analyse : JSON de l'Agent Analyste."""
     a = analyse
     c = a["concerne"]
@@ -50,7 +50,9 @@ def message_alerte(texte: dict, analyse: dict, exemples: list[dict], *, aujourd_
             ligne1 = f"{e(prefixe_pays)} · {ligne1}"
         haut = [ligne1, f"📌 <b>En bref :</b> {e(a['en_bref'])}"]
         vig = date_fr(a["date_entree_vigueur"])
-        if a.get("date_estimee"):
+        if a.get("regle_date"):
+            vig += f" ({e(a['regle_date'])})"
+        elif a.get("date_estimee"):
             vig += " (lendemain de la publication)"
         haut.append(f"📅 <b>En vigueur :</b> {vig}")
         for ech in a["echeances"][:3]:
@@ -72,7 +74,12 @@ def message_alerte(texte: dict, analyse: dict, exemples: list[dict], *, aujourd_
         ex = exemples[:reglages["exemples"]]
         if ex:
             src = " (source : Wikidata)" if any(x.get("source") == "wikidata" for x in ex) else ""
-            liens = ", ".join(f'<a href="{e(x["lien"])}">{e(x["nom"])}</a> ({e(_ville(x))})' for x in ex)
+            def lieu(x):
+                ville, pays = _ville(x), (x.get("pays") or "").strip()
+                if afficher_pays and pays and pays.lower() != ville.lower():
+                    return f"{ville}, {pays}" if ville else pays
+                return ville or pays
+            liens = ", ".join(f'<a href="{e(x["lien"])}">{e(x["nom"])}</a> ({e(lieu(x))})' for x in ex)
             detail.append(f"🏭 <b>Exemples réels :</b> {liens}{src}")
         else:
             detail.append("🏭 <b>Exemples réels :</b> Aucun exemple vérifié")

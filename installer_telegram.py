@@ -67,18 +67,25 @@ def main() -> int:
               "et relancez ce script (dans les 24 h qui suivent le message).")
         return 1
 
-    erreurs = 0
+    # Infos à jour de chaque groupe ; les groupes avec Sujets (« supergroupes ») d'abord
+    infos = []
     for chat_id, titre in groupes.items():
         try:
-            chat = tg.appeler("getChat", chat_id=chat_id)
+            infos.append(tg.appeler("getChat", chat_id=chat_id))
         except ErreurTelegram as ex:
             print(f"⚠️  Groupe « {titre} » inaccessible ({ex}) : ignoré.")
-            continue
-        titre = chat.get("title", titre)
+    infos.sort(key=lambda c: not c.get("is_forum"))
+
+    erreurs, traites = 0, set()
+    for chat in infos:
+        titre = chat.get("title", "")
         terr = territoire_du_nom(titre)
         if not terr:
             print(f"⚠️  Groupe « {titre} » : territoire non reconnu dans le nom (ex. « France »). Ignoré.")
             continue
+        if terr in traites:
+            continue        # ancienne version du même groupe (avant activation des Sujets) : ignorée
+        traites.add(terr)
         print(f"\n📍 « {titre} » → {DRAPEAUX.get(terr, terr)}")
         if not chat.get("is_forum"):
             print("   ❌ Les « Sujets » ne sont pas activés : Paramètres du groupe → Sujets → activer.")
@@ -99,20 +106,27 @@ def main() -> int:
             print(f"   ⚠️  Un autre groupe était enregistré pour ce territoire : remplacé par celui-ci.")
             t = {}
         sujets = t.get("sujets", {})
+        nouveaux = []
         for cle, nom in SUJETS.items():
             if cle in sujets:
                 continue
             res = tg.appeler("createForumTopic", chat_id=chat["id"], name=nom)
             sujets[cle] = res["message_thread_id"]
+            nouveaux.append(cle)
             print(f"   ➕ Sujet créé : {nom}")
         cfg["territoires"][terr] = {"chat_id": chat["id"], "titre": titre, "sujets": sujets}
         enregistrer_config(cfg)
-        for cle, nom in SUJETS.items():
-            tg.envoyer(chat["id"], message_test(terr, nom), sujet_id=sujets[cle])
+        if not nouveaux:
+            print("   ✅ Déjà installé (aucun message de test renvoyé).")
+            continue
+        for cle in nouveaux:
+            tg.envoyer(chat["id"], message_test(terr, SUJETS[cle]), sujet_id=sujets[cle])
         print("   ✅ Sujets prêts, messages de test envoyés.")
 
     enregistrer_config(cfg)
-    if cfg.get("admin_chat_id"):
+    if prives and cfg.get("admin_chat_id") and not cfg.get("admin_teste"):
+        cfg["admin_teste"] = True
+        enregistrer_config(cfg)
         tg.envoyer(cfg["admin_chat_id"], "✅ <b>Test</b> — vous recevrez ici, et seulement ici, les alertes "
                                          "de panne du logiciel de veille.")
     print(f"\n💾 Configuration enregistrée dans config/telegram.json "

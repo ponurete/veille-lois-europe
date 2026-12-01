@@ -1,14 +1,19 @@
-# Exécution automatique toutes les 30 minutes sur les serveurs gratuits de GitHub (dépôt public).
+# Exécution automatique sur les serveurs gratuits de GitHub (dépôt public).
 # Les clés secrètes viennent des « Secrets » GitHub, jamais du code.
+#
+# Où sont les données ?
+#   - la base veille.db est rangée seule dans la branche « base », écrasée à chaque fois (pas d'historique
+#     qui grossit) ;
+#   - le petit tableau de bord etat.md est enregistré dans la branche principale (lisible sur la page du dépôt).
 name: Veille lois Europe
 
 on:
   schedule:
-    - cron: "7,37 * * * *"      # toutes les 30 minutes (minutes 7 et 37, moins encombrées que :00)
+    - cron: "7,37 * * * *"      # demandé toutes les 30 minutes (GitHub peut retarder les créneaux)
   workflow_dispatch: {}          # bouton « Run workflow » pour lancer à la main
 
 permissions:
-  contents: write                # pour sauvegarder la base veille.db dans le dépôt
+  contents: write
 
 concurrency:
   group: veille                  # jamais deux exécutions en même temps
@@ -20,6 +25,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - uses: actions/setup-python@v5
         with:
@@ -28,6 +35,18 @@ jobs:
 
       - name: Installer les outils
         run: pip install -r requirements.txt
+
+      - name: Récupérer la base
+        run: |
+          if git fetch --depth 1 origin base 2>/dev/null; then
+            git show FETCH_HEAD:veille.db > veille.db
+            echo "Base récupérée depuis la branche « base »"
+          elif [ ! -f veille.db ]; then
+            # Sécurité : sans sa mémoire, le logiciel republierait des textes déjà envoyés
+            echo "::error::Base veille.db introuvable (branche « base » absente) : exécution arrêtée."
+            exit 1
+          fi
+          md5sum veille.db > /tmp/avant.md5 2>/dev/null || true
 
       - name: Lancer la veille
         env:
@@ -40,7 +59,7 @@ jobs:
           TZ: Europe/Paris
         run: python main.py
 
-      - name: Sauvegarder la base dans le dépôt
+      - name: Sauvegarder
         if: always()             # même si la veille a planté, on garde ce qui a été fait
         env:
           PISTE_CLIENT_ID: ${{ secrets.PISTE_CLIENT_ID }}
@@ -48,10 +67,25 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "veille-bot"
-          git config user.email "veille-bot@users.noreply.github.com"
-          git add veille.db config/telegram.json
+          git config --global user.name "veille-bot"
+          git config --global user.email "veille-bot@users.noreply.github.com"
+          # 1) La base : branche « base », un seul enregistrement écrasé (seulement si elle a changé)
+          if [ -f veille.db ] && ! md5sum -c /tmp/avant.md5 --status 2>/dev/null; then
+            rm -rf /tmp/base && mkdir /tmp/base && cp veille.db /tmp/base/
+            cd /tmp/base
+            git init -q -b base
+            git add veille.db
+            git commit -q -m "Base de veille ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" base
+            cd - > /dev/null
+            echo "Base sauvegardée"
+          fi
+          # 2) Le tableau de bord etat.md (+ la configuration Telegram) dans la branche principale
+          git add etat.md config/telegram.json 2>/dev/null || true
           python verifier_secrets.py --indexes
-          git diff --cached --quiet || git commit -m "Base de veille mise à jour ($(date -u +%Y-%m-%dT%H:%MZ))"
-          git push || (git pull --rebase -X theirs && git push)
+          if ! git diff --cached --quiet; then
+            git commit -q -m "État de la veille ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push -q || (git pull -q --rebase -X theirs && git push -q)
+          fi

@@ -85,7 +85,7 @@ def est_rectificatif(titre: str) -> bool:
 
 def filtrer_france(titre: str, nature: str) -> tuple[bool, str]:
     """Renvoie (garder, raison). garder=False -> texte éliminé sans appel à l'IA."""
-    t = titre.strip()
+    t = _apostrophes(titre).strip()
     if nature in ("Autre", "Information", "Rapport", "Liste", "Communiqué") and RUBRIQUES_SANS_INTERET.search(t):
         return False, "rubrique du sommaire, pas un texte juridique"
     if nature in ("Autre", "Information", "Rapport") and not re.search(r"\bdu \d", t):
@@ -98,6 +98,62 @@ def filtrer_france(titre: str, nature: str) -> tuple[bool, str]:
     # Accords internationaux : gardés seulement s'ils touchent fiscalité, douane ou commerce
     if _ACCORD_INTERNATIONAL.search(t) and not _ACCORD_ECONOMIQUE.search(t):
         return False, "accord international sans effet économique direct"
+    return True, "à examiner par l'IA"
+
+
+# --- Union européenne ---------------------------------------------------------
+
+NATURES_SUIVIES_UE = ("Règlement", "Directive", "Décision")   # + leurs variantes d'exécution / déléguées
+
+REGLES_EXCLUSION_UE: list[tuple[str, str]] = [
+    (r"\bnomm(ant|ation)|portant nomination|désignation d(e|u|es) (membres?|suppléants?)|remplacement d'un membre|"
+     r"\bsuppléants?\b", "nomination"),
+    (r"enregistrement d(e l'|'une |u nom |e la dénomination)|indication géographique|appellation d'origine|"
+     r"spécialité traditionnelle garantie|modification .* cahier des charges d'une dénomination",
+     "dénomination d'un seul produit (IGP, AOP…)"),
+    (r"interdisant les opérations de pêche|fermeture de la pêche", "mesure ponctuelle de pêche"),
+    (r"assistance (macro)?financière|position à prendre au nom de l'union|au nom de l'union européenne au sein|"
+     r"prise au nom de l'union", "position ou financement d'État, pas une règle pour les entreprises"),
+    (r"règlement intérieur|statut des fonctionnaires|personnel de l'union|budget (rectificatif|général)|"
+     r"protection des informations classifiées|règles de sécurité aux fins de la protection",
+     "fonctionnement interne des institutions"),
+    (r"autorisation de l'union pour (le|la|les) (produit|famille)|génétiquement modifiés?|"
+     r"en tant que nouvel aliment|autorisant la mise sur le marché de|renouvellement de l'autorisation de .* en tant qu'additif",
+     "autorisation d'un produit précis"),
+    (r"exonération .* (d'un|d'une) (navire|aéronef)|concernant (le|la) (république|royaume) .* (dérogation|mesure particulière)"
+     r" .* (tva|taxe sur la valeur ajoutée)", "dérogation accordée à un seul État"),
+    (r"^décision .* relative à la conclusion|concernant la signature|signature et (à )?l'application provisoire|"
+     r"relative à la signature", "signature ou conclusion d'un accord international"),
+    (r"reportant la date d'expiration de l'approbation|prolongeant la période d'approbation|"
+     r"prolongation de la période d'approbation", "simple report de délai : rien ne change pour les entreprises"),
+    (r"\(pesc\)", "décision de politique étrangère adressée aux États (les obligations des entreprises "
+                  "figurent dans le règlement correspondant)"),
+    (r"mettant en œuvre (le règlement|l'article) .* (mesures restrictives|terroris)|"
+     r"mesures restrictives .* (personnes|entités) .* (liste|annexe)", "ajout ou retrait de noms d'une liste de sanctions"),
+    (r"zones? réglementées?|mesures d'urgence|mesures spéciales de lutte contre|foyers? d'influenza|"
+     r"peste porcine|fièvre aphteuse|dermatose nodulaire|zones de (protection|surveillance)|"
+     r"listes des (pays tiers|territoires ou zones)|régionalisation|en ce qui concerne les (listes|entrées) .* "
+     r"(pays tiers|zones)", "mise à jour sanitaire de routine (zones)"),
+    (r"apurement (des comptes|de conformité)|exclusion du financement de l'union", "comptes d'un État"),
+    (r"\bannulant l'autorisation de\b|retrait de l'autorisation de (la|le) (produit|substance)", "autorisation d'un produit précis"),
+]
+_REGLES_UE = [(re.compile(m, re.I), r) for m, r in REGLES_EXCLUSION_UE]
+
+
+def _apostrophes(t: str) -> str:
+    return t.replace("’", "'").replace("‘", "'").replace(" ", " ")
+
+
+def filtrer_ue(titre: str, nature: str) -> tuple[bool, str]:
+    titre = _apostrophes(titre)
+    if not nature.startswith(NATURES_SUIVIES_UE):
+        return False, f"type de texte non suivi ({nature})"
+    for motif, raison in _REGLES_UE:
+        if motif.search(titre):
+            # Les accords sont gardés s'ils touchent directement le commerce, la fiscalité ou la douane
+            if raison.startswith("signature") and _ACCORD_ECONOMIQUE.search(titre):
+                continue
+            return False, raison
     return True, "à examiner par l'IA"
 
 

@@ -6,7 +6,7 @@ Agent Trieur.
 
 from __future__ import annotations
 
-from trieur.regles import est_rectificatif, filtrer_france  # noqa: F401
+from trieur.regles import est_rectificatif, filtrer_france, filtrer_ue  # noqa: F401
 
 CATEGORIES = ("ENTREPRISES", "CLIENTS", "ECARTE")
 
@@ -25,7 +25,7 @@ On te donne un texte officiel publié au journal officiel. Classe-le dans UNE SE
   accords internationaux sans effet économique, textes de procédure parlementaire, sécurité publique
   et défense sans effet sur l'activité économique.
 
-RÈGLE IMPORTANTE : un texte qui ne vise QU'UNE SEULE personne ou UNE SEULE organisation nommée
+RÈGLE IMPORTANTE : un texte qui ne vise QU'UN SEUL État, UNE SEULE personne ou UNE SEULE organisation nommée
 (dissolution d'une association, habilitation, agrément ou autorisation accordés à un organisme précis,
 opération d'une société précise, nomination) est "ECARTE", même si cette organisation est une entreprise.
 De même pour un texte qui ne vise qu'UN produit ou une liste de produits nommés (médicaments, dispositifs).

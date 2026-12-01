@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import sqlite3
 from pathlib import Path
 
 from commun import RACINE
 
-CHEMIN_DB = RACINE / "veille.db"
+CHEMIN_DB = Path(os.getenv("VEILLE_DB") or RACINE / "veille.db")   # VEILLE_DB : base d'essai
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS textes (
@@ -95,7 +96,8 @@ def maintenant() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
-def connecter(chemin: Path | str = CHEMIN_DB) -> sqlite3.Connection:
+def connecter(chemin: Path | str | None = None) -> sqlite3.Connection:
+    chemin = chemin or CHEMIN_DB
     con = sqlite3.connect(str(chemin))
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
@@ -189,7 +191,14 @@ def alleger(con) -> None:
     con.execute("""UPDATE textes SET contenu=NULL, notice=NULL
                    WHERE statut IN ('ecarte_regles','ecarte_ia','publie','rectificatif_publie',
                                     'rectificatif_sans_original') AND contenu IS NOT NULL""")
+    # Preuves du registre : on ne garde que l'identifiant et le nom exact (suffisant pour le contrôle)
+    from analyste.entreprises import alleger_bruts
+    for r in con.execute("SELECT id, registre_brut_json FROM textes WHERE registre_brut_json LIKE '%\"siege\"%'"
+                         ).fetchall():
+        con.execute("UPDATE textes SET registre_brut_json=? WHERE id=?",
+                    (json.dumps(alleger_bruts(json.loads(r["registre_brut_json"])), ensure_ascii=False), r["id"]))
     con.commit()
+    con.execute("VACUUM")          # rend au disque la place libérée (sinon le fichier ne rétrécit jamais)
 
 
 def quota_epuise(con, fournisseur: str, modele: str) -> bool:

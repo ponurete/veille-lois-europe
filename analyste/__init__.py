@@ -97,9 +97,29 @@ def _liste_txt(v, maxi: int) -> list[str]:
     return [str(x).strip() for x in v if str(x).strip()][:maxi]
 
 
-def nettoyer_analyse(brut: dict, date_publication: str) -> dict:
+_REGLES_RELATIVES = [
+    (re.compile(r"vingtième jour suivant (celui de )?sa publication", re.I), 20, "20 jours après la publication"),
+    (re.compile(r"(le )?jour suivant (celui de )?sa publication|lendemain de sa publication", re.I), 1,
+     "lendemain de la publication"),
+    (re.compile(r"(le )?jour de sa publication", re.I), 0, "jour de la publication"),
+]
+
+
+def date_relative(contenu: str, date_publication: str) -> tuple[str, str] | None:
+    """Lit dans le texte une entrée en vigueur exprimée par rapport à la publication
+    (ex. « le vingtième jour suivant celui de sa publication »)."""
+    for motif, jours, libelle in _REGLES_RELATIVES:
+        if motif.search(contenu or ""):
+            return (dt.date.fromisoformat(date_publication) + dt.timedelta(days=jours)).isoformat(), libelle
+    return None
+
+
+def nettoyer_analyse(brut: dict, date_publication: str, *, contenu: str = "", delai_defaut: int = 1,
+                     libelle_defaut: str = "lendemain de la publication") -> dict:
     """Vérifie et corrige la réponse de l'IA. Les calculs (dates par défaut, pastille) sont faits ici,
-    par le programme, pas par l'IA."""
+    par le programme, pas par l'IA.
+    delai_defaut / libelle_defaut : règle légale du territoire quand le texte ne dit rien
+    (France : lendemain de la publication ; UE : 20e jour suivant la publication)."""
     h = charger_config("hashtags.json")
     autorises = {x.lower(): x for x in h["secteurs"] + h["themes"]}
 
@@ -134,11 +154,14 @@ def nettoyer_analyse(brut: dict, date_publication: str) -> dict:
             hashtags.append(autorises[x.lower()])
 
     date_ev = _date(brut.get("date_entree_vigueur"))
-    date_estimee = False
+    date_estimee, regle = False, None
     if not date_ev:
-        # Règle par défaut en France (art. 1er du Code civil) : lendemain de la publication.
-        date_ev = (dt.date.fromisoformat(date_publication) + dt.timedelta(days=1)).isoformat()
-        date_estimee = True
+        relative = date_relative(contenu, date_publication)
+        if relative:                       # date écrite dans le texte, calculée par le programme
+            date_ev, regle = relative
+        else:                              # le texte ne dit rien : règle légale du territoire
+            date_ev = (dt.date.fromisoformat(date_publication) + dt.timedelta(days=delai_defaut)).isoformat()
+            date_estimee, regle = True, libelle_defaut
 
     echeances = []
     for e in brut.get("echeances", []) or []:
@@ -161,6 +184,7 @@ def nettoyer_analyse(brut: dict, date_publication: str) -> dict:
         "en_bref": str(brut.get("en_bref") or "").strip(),
         "date_entree_vigueur": date_ev,
         "date_estimee": date_estimee,
+        "regle_date": regle,
         "deja_en_vigueur": bool(brut.get("deja_en_vigueur")),
         "echeances": sorted(echeances, key=lambda e: e["date"])[:6],
         "concerne": {
