@@ -185,6 +185,46 @@ def filtrer_uk(titre: str, nature: str) -> tuple[bool, str]:
     return True, "à examiner par l'IA"
 
 
+# --- Espagne --------------------------------------------------------------------
+
+REGLES_EXCLUSION_ES: list[tuple[str, str]] = [
+    (r"concesión directa de (una|la|las|los|diversas|varias)? ?subvenci|se conceden? .* subvenci|"
+     r"concesión de (una|la) subvención", "subvention accordée à un organisme précis"),
+    (r"convalidación|ordena la publicación del acuerdo|derogación del real decreto-ley",
+     "procédure parlementaire (validation d'un décret-loi déjà publié)"),
+    (r"estatuto de la agencia|estructura orgánica|se crea el órgano|órgano administrativo|"
+     r"se modifica la estructura|relación de puestos de trabajo|delegación de competencias",
+     "organisation interne de l'administration"),
+    (r"nombra|nombramiento|cese de|toma de posesión|jubilación de|oposiciones|proceso selectivo|"
+     r"cuerpo de (funcionarios|letrados)|personal funcionario", "nomination ou fonction publique"),
+    (r"acuerdo (internacional|entre el reino de españa)|canje de (notas|cartas)|aplicación provisional del|"
+     r"convenio entre el reino de españa|instrumento de ratificación|enmiendas? (al|del) (convenio|acuerdo)",
+     "accord international"),
+    (r"junta electoral|elecciones|proceso electoral|calendario de días inhábiles|días inhábiles",
+     "élections ou calendrier administratif"),
+    (r"comisión asesora|comisión interministerial|consejo asesor|observatorio",
+     "organe consultatif de l'administration"),
+]
+_REGLES_ES = [(re.compile(m, re.I), r) for m, r in REGLES_EXCLUSION_ES]
+_ACCORD_ECONOMIQUE_ES = re.compile(r"doble imposición|evasión fiscal|aduan|comercio|inversiones|seguridad social", re.I)
+
+
+def est_rectificatif_es(titre: str) -> bool:
+    return bool(re.match(r"^\s*corrección de errores", titre, re.I))
+
+
+def filtrer_es(titre: str, nature: str) -> tuple[bool, str]:
+    t = _apostrophes(titre)
+    if nature.startswith("Autre") and not est_rectificatif_es(t):
+        return False, "type de texte non suivi"
+    for motif, raison in _REGLES_ES:
+        if motif.search(t):
+            if raison == "accord international" and _ACCORD_ECONOMIQUE_ES.search(t):
+                continue        # conventions fiscales, accords commerciaux : suivis
+            return False, raison
+    return True, "à examiner par l'IA"
+
+
 # --- Allemagne ------------------------------------------------------------------
 
 REGLES_EXCLUSION_DE: list[tuple[str, str]] = [

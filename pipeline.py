@@ -129,6 +129,11 @@ def analyser(con, terr: Territoire, ia: ClientIA, maxi: int | None = None, log=p
 
         analyse = nettoyer_analyse(brut, l["date_publication"], contenu=contenu,
                                    delai_defaut=terr.delai_defaut, libelle_defaut=terr.libelle_defaut)
+        officielle = terr.date_officielle(notice, contenu)
+        if officielle:                       # date fournie par la source officielle : elle prime sur l'IA
+            analyse["date_entree_vigueur"] = officielle
+            analyse["date_estimee"], analyse["regle_date"] = False, "date officielle du journal officiel"
+            analyse["echeances"] = [e for e in analyse["echeances"] if e["date"] != officielle]
         portee = terr.portee(contenu, brut)
         if portee is not None:
             analyse["portee"] = portee       # pays concernés ([] = tout le territoire)

@@ -71,6 +71,8 @@ Ces entreprises sont réelles (elles viennent du registre officiel), mais elles 
 code d'activité, qui est parfois trompeur (ex. une chaîne de restauration rapide classée en « location
 immobilière »). Pour chaque entreprise, dis si son nom est COHÉRENT avec le profil visé.
 Retire une entreprise si :
+- ce n'est pas une entreprise : administration, ministère, agence ou autorité publique, régulateur,
+  organisation internationale, association (ex. « Agence fédérale des réseaux », « Autorité de… ») ;
 - son nom évoque une autre activité que le profil (ex. « RESIDENCE… » pour des sociétés de gestion de fonds) ;
 - ou tu sais qu'elle exerce principalement une autre activité (ex. Boralex = producteur d'énergie,
   McDonald's = restauration rapide, un cabinet de conseil RH pour des fonds d'investissement).

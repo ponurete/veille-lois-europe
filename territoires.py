@@ -11,11 +11,13 @@ import re
 from analyste.entreprises import exemples_france, exemples_ue, exemples_uk, exemples_wikidata_pays
 from analyste.portee import portee_ue
 from collecteur import de as bgbl
+from collecteur import es as boe
 from collecteur.dila import ErreurDILA, SecoursDILA
 from collecteur import ue as eurlex
 from collecteur import uk as legisuk
 from collecteur.france import ClientLegifrance, ErreurLegifrance, choisir_numero
-from trieur import est_rectificatif, est_rectificatif_de, filtrer_de, filtrer_france, filtrer_uk, filtrer_ue
+from trieur import (est_rectificatif, est_rectificatif_de, est_rectificatif_es, filtrer_de, filtrer_es,
+                    filtrer_france, filtrer_uk, filtrer_ue)
 
 
 class Territoire:
@@ -54,6 +56,10 @@ class Territoire:
 
     def portee(self, contenu: str, brut: dict) -> list[str] | None:
         """Pays concernés à l'intérieur du territoire ([] = tout le territoire ; None = sans objet)."""
+        return None
+
+    def date_officielle(self, notice: str, contenu: str) -> str | None:
+        """Date d'entrée en vigueur donnée directement par la source officielle, si elle existe."""
         return None
 
     def origine_du_rectificatif(self, con, ligne) -> str | None:
@@ -252,4 +258,52 @@ class Allemagne(Territoire):
 
 _exemples_de = exemples_wikidata_pays("DE", "Allemagne")
 
-TERRITOIRES = {"FR": France, "EU": UnionEuropeenne, "UK": RoyaumeUni, "DE": Allemagne}
+
+class Espagne(Territoire):
+    code, nom = "ES", "🇪🇸 Espagne"
+    pays = ("espagnol. Si le texte vient d'une communauté autonome (Catalogne, Navarre…), il ne s'applique "
+            "que dans cette région : dis-le dans « en_bref » et « concerne »")
+    nomenclature = "NACE rév. 2 (équivalent du CNAE 2009 espagnol), sous sa forme détaillée NAF (format NN.NNX)"
+    nomenclature_affichee = "NACE"
+    delai_defaut = 20                 # art. 2.1 du Code civil espagnol : 20 jours après la publication
+    libelle_defaut = "20 jours après la publication (règle espagnole par défaut)"
+    geographie = False
+    erreurs_source = (boe.ErreurBOE,)
+
+    def nouveaux_textes(self, jour=None):
+        return [{"source_id": t.ident, "titre": t.titre, "nature": t.nature, "date_publication": t.date_publication,
+                 "lien": t.lien}
+                for t in boe.derniers_textes() if jour is None or t.date_publication == jour]
+
+    def filtrer(self, titre, nature):
+        return filtrer_es(titre, nature)
+
+    def est_rectificatif(self, source_id, titre):
+        return est_rectificatif_es(titre)
+
+    def texte_complet(self, source_id):
+        return boe.texte_complet(source_id)
+
+    def extrait_pour_ia(self, contenu, limite):
+        return boe.extrait_pour_ia(contenu, limite)
+
+    def date_officielle(self, notice, contenu):
+        return boe.date_vigueur_officielle(notice)
+
+    def exemples(self, criteres, tailles):
+        return _exemples_es(criteres, tailles)
+
+    def origine_du_rectificatif(self, con, ligne):
+        """« Corrección de errores del Real Decreto 1044/2026, … » -> texte publié « Real Decreto 1044/2026 »."""
+        m = re.search(r"((?:Ley Orgánica|Real Decreto-ley|Real Decreto|Ley Foral|Ley|Decreto|Orden)\s+"
+                      r"[A-Z]{0,4}/?\d+/\d{4})", ligne["titre"])
+        if not m:
+            return None
+        r = con.execute("SELECT id FROM textes WHERE territoire=? AND id<>? AND titre LIKE ?",
+                        (self.code, ligne["id"], m[1] + "%")).fetchone()
+        return r["id"] if r else None
+
+
+_exemples_es = exemples_wikidata_pays("ES", "Espagne")
+
+TERRITOIRES = {"FR": France, "EU": UnionEuropeenne, "UK": RoyaumeUni, "DE": Allemagne, "ES": Espagne}

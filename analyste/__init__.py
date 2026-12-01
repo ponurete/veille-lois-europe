@@ -104,6 +104,10 @@ _REGLES_RELATIVES = [
     (re.compile(r"(le )?jour suivant (celui de )?sa publication|lendemain de sa publication", re.I), 1,
      "lendemain de la publication"),
     (re.compile(r"(le )?jour de sa publication", re.I), 0, "jour de la publication"),
+    # Espagnol : « entrará en vigor el día siguiente al de su publicación », « a los veinte días »
+    (re.compile(r"entrar[áa] en vigor (a los|transcurridos) veinte días", re.I), 20, "20 jours après la publication"),
+    (re.compile(r"entrar[áa] en vigor el mismo día de su publicación", re.I), 0, "jour de la publication"),
+    (re.compile(r"entrar[áa] en vigor el día siguiente al de su publicación", re.I), 1, "lendemain de la publication"),
     # Allemand : « tritt am Tag nach der Verkündung in Kraft »
     (re.compile(r"am tag nach (der|ihrer|seiner) verkündung in kraft", re.I), 1, "lendemain de la publication"),
     (re.compile(r"mit dem tag (der|ihrer|seiner) verkündung in kraft|am tag (der|ihrer|seiner) verkündung in kraft",

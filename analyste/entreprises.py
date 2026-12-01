@@ -71,10 +71,10 @@ def exemples_ue(criteres: list[dict], tailles: list[str], maxi: int = 4) -> tupl
     return list(par_pays.values())[:maxi], bruts + bruts_wd
 
 
-def _get(url, params, essais=3, **kw):
+def _get(url, params, essais=3, delai=None, **kw):
     for i in range(essais):
         try:
-            r = requests.get(url, params=params, timeout=TIMEOUT, headers=ENTETE, **kw)
+            r = requests.get(url, params=params, timeout=delai or TIMEOUT, headers=ENTETE, **kw)
             if r.status_code == 429:
                 time.sleep(2 * (i + 1))
                 continue
@@ -301,12 +301,17 @@ SELECT DISTINCT ?ent ?entLabel ?villeLabel ?paysLabel WHERE {{
   VALUES ?pays {{ {pays} }}
   ?secteur wdt:P4496 "{nace}" .
   ?ent wdt:P452 ?secteur ; wdt:P17 ?pays .
+  # Vérifications : active, pas dissoute ni absorbée
   FILTER NOT EXISTS {{ ?ent wdt:P576 ?dissolution }}
   FILTER NOT EXISTS {{ ?ent wdt:P1366 ?remplacee }}
   FILTER NOT EXISTS {{ ?ent wdt:P2770 ?raison }}
   # Preuve d'activité récente : effectif ou chiffre d'affaires déclaré en 2020 ou après
   {{ ?ent p:P1128/pq:P585 ?quand }} UNION {{ ?ent p:P2139/pq:P585 ?quand }}
   FILTER(YEAR(?quand) >= 2020)
+  # Pas d'administrations ni d'organismes publics (agences, autorités, ministères…)
+  FILTER NOT EXISTS {{ ?ent wdt:P31/wdt:P279? ?typePublic .
+                      VALUES ?typePublic {{ wd:Q327333 wd:Q2659904 wd:Q192350 wd:Q1639780 wd:Q105062392
+                                            wd:Q7210356 wd:Q484652 wd:Q245065 wd:Q1802419 }} }}
   OPTIONAL {{ ?ent wdt:P159 ?ville . OPTIONAL {{ ?ville wdt:P17 ?paysVille }} }}
   # Siège dans le pays recherché (évite une filiale étrangère rattachée à plusieurs pays)
   FILTER(!BOUND(?paysVille) || ?paysVille = ?pays)
@@ -322,6 +327,7 @@ def exemples_wikidata(pays: str | list[str], criteres: list[dict], maxi: int = 4
     if not qids:
         return [], []
     exemples, bruts, vus = [], [], set()
+    debut = time.time()
     for c in criteres:
         code = c.get("code_naf") or ""
         if len(code) < 5:
@@ -330,7 +336,11 @@ def exemples_wikidata(pays: str | list[str], criteres: list[dict], maxi: int = 4
         lignes = []
         for nace in (code[:5], code[:4], code[:2]):
             requete = REQUETE_WIKIDATA.format(nace=nace, pays=qids)
-            rep = _get(WIKIDATA_SPARQL, {"query": requete, "format": "json"})
+            # Wikidata est parfois très lent : un seul essai de 25 s, et on abandonne le pays si ça traîne
+            # (l'alerte affichera « Aucun exemple vérifié » plutôt que de bloquer l'exécution)
+            if time.time() - debut > 60:
+                return exemples, bruts
+            rep = _get(WIKIDATA_SPARQL, {"query": requete, "format": "json"}, essais=1, delai=25)
             bruts.append({"source": "wikidata", "requete": {"nace": nace, "pays": codes}, "reponse": rep})
             lignes = _lignes_wikidata(rep)
             if lignes:

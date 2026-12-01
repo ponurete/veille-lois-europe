@@ -6,8 +6,8 @@ Agent Trieur.
 
 from __future__ import annotations
 
-from trieur.regles import (est_rectificatif, est_rectificatif_de, filtrer_de, filtrer_france,  # noqa: F401
-                           filtrer_uk, filtrer_ue)
+from trieur.regles import (est_rectificatif, est_rectificatif_de, est_rectificatif_es,  # noqa: F401
+                           filtrer_de, filtrer_es, filtrer_france, filtrer_uk, filtrer_ue)
 
 CATEGORIES = ("ENTREPRISES", "CLIENTS", "ECARTE")
 
