@@ -37,7 +37,7 @@ def _ville(ex: dict) -> str:
 
 
 def message_alerte(texte: dict, analyse: dict, exemples: list[dict], *, aujourd_hui: dt.date | None = None,
-                   prefixe_pays: str | None = None, afficher_pays: bool = False) -> str:
+                   prefixe_pays: str | None = None, afficher_pays: bool = False, nomenclature: str = "NAF") -> str:
     """texte : ligne de la base (titre, categorie, lien…) ; analyse : JSON de l'Agent Analyste."""
     a = analyse
     c = a["concerne"]
@@ -68,8 +68,13 @@ def message_alerte(texte: dict, analyse: dict, exemples: list[dict], *, aujourd_
 
         detail = []
         for v in a["visees"]:
-            code = (f" — NAF {e(v['code_naf'])} « {e(v['libelle_naf'])} »"
-                    if v.get("code_naf") and v.get("libelle_naf") else "")
+            if v.get("code_naf") and v.get("libelle_naf"):
+                if nomenclature == "NAF":
+                    code = f" — NAF {e(v['code_naf'])} « {e(v['libelle_naf'])} »"
+                else:   # code européen à 4 chiffres (le libellé NAF détaillé pourrait être trop étroit)
+                    code = f" — code {nomenclature} {e(v['code_naf'][:5])}"
+            else:
+                code = ""
             detail.append(f"🎯 <b>Visées en particulier :</b> {e(v['profil'])}{code}")
         ex = exemples[:reglages["exemples"]]
         if ex:

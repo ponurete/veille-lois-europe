@@ -40,7 +40,8 @@ def _message_publie(con, texte_id: str, type_: str = "alerte"):
 
 
 def publier_alertes(con, tg: ClientTelegram, groupe: dict, territoire: str, *, prefixe_pays: str | None = None,
-                    afficher_pays: bool = False, aujourd_hui: dt.date | None = None, log=print) -> int:
+                    afficher_pays: bool = False, nomenclature: str = "NAF", aujourd_hui: dt.date | None = None,
+                    log=print) -> int:
     aujourd_hui = aujourd_hui or dt.date.today()
     n = 0
     for l in db.textes_par_statut(con, territoire, "analyse"):
@@ -51,7 +52,7 @@ def publier_alertes(con, tg: ClientTelegram, groupe: dict, territoire: str, *, p
         exemples = json.loads(l["exemples_json"] or "[]")
         sujet = groupe["sujets"]["alertes" if l["categorie"] == "ENTREPRISES" else "clients"]
         texte = message_alerte(dict(l), analyse, exemples, aujourd_hui=aujourd_hui, prefixe_pays=prefixe_pays,
-                               afficher_pays=afficher_pays)
+                               afficher_pays=afficher_pays, nomenclature=nomenclature)
         try:
             res = tg.envoyer(groupe["chat_id"], texte, sujet_id=sujet, boutons=boutons_alerte(dict(l)))
         except ErreurTelegram as ex:

@@ -13,7 +13,9 @@ from commun import naf
 
 SYSTEME_RELECTURE = """Tu es un relecteur exigeant d'une veille réglementaire destinée à des entrepreneurs.
 On te donne un texte officiel, l'analyse rédigée par un collègue, et pour chaque profil d'entreprises visé
-une liste de codes d'activité OFFICIELS (nomenclature NAF de l'INSEE) avec leur libellé exact.
+une liste de codes d'activité OFFICIELS avec leur libellé exact. Ces codes suivent la nomenclature européenne
+NACE (commune à tous les pays d'Europe, y compris le Royaume-Uni), détaillée selon sa déclinaison française NAF :
+ils servent pour TOUS les territoires, leur forme française ne signifie pas que le texte concerne la France.
 
 Ta mission :
 1. Pour chaque profil, choisis dans SA liste le code dont le libellé officiel correspond le mieux à
@@ -43,9 +45,13 @@ Réponds UNIQUEMENT en JSON :
  "utile": true ou false, "raison": "une phrase"}"""
 
 
-def message_relecture(titre: str, categorie: str, analyse: dict, notice: str) -> tuple[str, list[list[str]]]:
+def message_relecture(titre: str, categorie: str, analyse: dict, notice: str,
+                      territoire: str = "France") -> tuple[str, list[list[str]]]:
     """Construit le message et renvoie aussi, pour chaque profil, la liste des codes autorisés."""
-    lignes = [f"Titre : {titre}", f"Catégorie : {categorie}",
+    lignes = [f"Territoire suivi : {territoire}. Le lecteur suit ce territoire en particulier : juge l'utilité "
+              f"pour les entreprises DE CE TERRITOIRE (un texte qui ne s'applique qu'à une partie du territoire, "
+              f"par exemple une région, reste utile s'il change quelque chose pour les entreprises de cette partie).",
+              f"Titre : {titre}", f"Catégorie : {categorie}",
               f"En bref : {analyse['en_bref']}", "Ce qui change : " + " ".join(analyse["ce_qui_change"])]
     if notice:
         lignes.append(f"Notice officielle : {notice[:1200]}")

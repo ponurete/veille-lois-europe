@@ -10,6 +10,7 @@ Agent Collecteur — France (JORF, via l'API Légifrance de la DILA sur le porta
 from __future__ import annotations
 
 import datetime as dt
+import html as _html
 import os
 import re
 import time
@@ -235,10 +236,9 @@ def html_en_texte(html: str | None) -> str:
     if not html:
         return ""
     t = re.sub(r"<br\s*/?>|</p>|</li>|</tr>", "\n", html, flags=re.I)
+    t = re.sub(r"</(div|h\d|td|th)>", "\n", t, flags=re.I)
     t = re.sub(r"<[^>]+>", "", t)
-    for a, b in (("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
-                 ("&quot;", '"'), ("&#39;", "'"), ("&apos;", "'")):
-        t = t.replace(a, b)
+    t = _html.unescape(t).replace("\r", "").replace(" ", " ")
     t = re.sub(r"[ \t]+", " ", t)
     t = re.sub(r"\n\s*\n+", "\n", t)
     return t.strip()

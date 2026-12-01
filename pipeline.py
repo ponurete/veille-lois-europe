@@ -47,12 +47,12 @@ def collecter(con, terr: Territoire, jour: dt.date | None = None) -> int:
 
 
 def charger_contenu(con, terr: Territoire, ligne) -> tuple[str, str]:
-    if ligne["contenu"] is not None:
+    if ligne["contenu"] is not None and ligne["titre"].strip():
         return ligne["notice"] or "", ligne["contenu"] or ""
     c = terr.texte_complet(ligne["source_id"])
     champs = {"notice": c.get("notice", ""), "contenu": c.get("contenu", ""), "nor": c.get("nor", "")}
-    if c.get("titre") and ligne["titre"].startswith("Rectificatif CELEX"):
-        champs["titre"] = c["titre"]
+    if c.get("titre") and (not ligne["titre"].strip() or ligne["titre"].startswith("Rectificatif CELEX")):
+        champs["titre"] = c["titre"]          # titre absent du flux : repris du texte lui-même
     db.maj_texte(con, ligne["id"], **champs)
     return champs["notice"], champs["contenu"]
 
@@ -135,7 +135,8 @@ def analyser(con, terr: Territoire, ia: ClientIA, maxi: int | None = None, log=p
 
         # Relecture : codes d'activité vérifiés dans la liste officielle, hashtags, utilité réelle
         try:
-            msg, autorises = message_relecture(l["titre"], l["categorie"], analyse, notice or contenu[:1200])
+            msg, autorises = message_relecture(l["titre"], l["categorie"], analyse, notice or contenu[:1200],
+                                               territoire=terr.nom)
             rep, _ = ia.demander_json("relecture", SYSTEME_RELECTURE, msg)
         except QuotaEpuise:
             log("   ⏳ Quotas IA épuisés : relecture reportée à la prochaine exécution.")

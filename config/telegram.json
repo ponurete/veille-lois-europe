@@ -17,6 +17,15 @@
         "clients": 4,
         "rappels": 5
       }
+    },
+    "UK": {
+      "chat_id": -1005958245785,
+      "titre": "🇬🇧 Royaume-Uni",
+      "sujets": {
+        "alertes": 3,
+        "clients": 4,
+        "rappels": 5
+      }
     }
   },
   "admin_chat_id": 6506738131,

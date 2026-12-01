@@ -12,6 +12,7 @@ Sources :
 
 from __future__ import annotations
 
+import re
 import time
 
 import requests
@@ -195,6 +196,87 @@ def exemples_france(criteres: list[dict], tailles: list[str], maxi: int = 4) -> 
     return exemples[:maxi], bruts
 
 
+# --- Royaume-Uni : Companies House (registre officiel, clé gratuite) ------------
+
+API_CH = "https://api.company-information.service.gov.uk/advanced-search/companies"
+FICHE_CH = "https://find-and-update.company-information.service.gov.uk/company/{numero}"
+TYPES_SOCIETES_CH = {"ltd", "plc", "llp", "private-unlimited", "oversea-company", "limited-partnership"}
+
+
+def codes_sic(code_naf: str) -> str:
+    """Code SIC britannique (2007) = code NACE à 4 chiffres + 1 chiffre. On interroge les 10 variantes :
+    56.10C -> 56100,56101,…,56109 (seules celles qui existent renvoient des sociétés)."""
+    base = code_naf[:5].replace(".", "")
+    return ",".join(f"{base}{i}" for i in range(10))
+
+
+def rechercher_ch(code_naf: str, *, mot: str | None = None, type_societe: str | None = None, nombre: int = 30) -> dict:
+    import os
+    cle = os.getenv("COMPANIES_HOUSE_API_KEY", "").strip()
+    params = {"sic_codes": codes_sic(code_naf), "company_status": "active", "size": nombre}
+    if mot:
+        params["company_name_includes"] = mot
+    if type_societe:
+        params["company_type"] = type_societe
+    if not cle:
+        return {"source": "companies_house", "requete": params, "reponse": {}}
+    for essai in range(3):
+        try:
+            r = requests.get(API_CH, params=params, auth=(cle, ""), timeout=TIMEOUT, headers=ENTETE)
+            if r.status_code == 429:
+                time.sleep(5 * (essai + 1))
+                continue
+            if r.status_code == 404:          # aucune société
+                return {"source": "companies_house", "requete": params, "reponse": {"items": []}}
+            r.raise_for_status()
+            return {"source": "companies_house", "requete": params, "reponse": r.json()}
+        except requests.RequestException:
+            time.sleep(3 * (essai + 1))
+    return {"source": "companies_house", "requete": params, "reponse": {}}
+
+
+def _exemples_depuis_ch(brut: dict, maxi: int) -> list[dict]:
+    sortie = []
+    for e in (brut.get("reponse") or {}).get("items", []) or []:
+        nom, numero = e.get("company_name"), e.get("company_number")
+        if not nom or not numero or e.get("company_status") != "active":
+            continue
+        if e.get("company_type") not in TYPES_SOCIETES_CH:
+            continue
+        if re.fullmatch(r"[A-Z]{0,2}\d+ (LIMITED|LTD\.?|PLC)", nom):   # sociétés sans nom (un simple numéro)
+            continue
+        adresse = e.get("registered_office_address") or {}
+        sortie.append({"nom": nom, "ville": adresse.get("locality") or "", "pays": "Royaume-Uni",
+                       "lien": FICHE_CH.format(numero=numero), "identifiant": numero, "source": "companies_house"})
+        if len(sortie) >= maxi:
+            break
+    return sortie
+
+
+def exemples_uk(criteres: list[dict], tailles: list[str], maxi: int = 4) -> tuple[list[dict], list[dict]]:
+    """Companies House ne donne pas les effectifs : on mélange en prenant une société cotée (plc) quand
+    il y en a, puis des sociétés privées (ltd). Le mot-clé éventuel est un filtre obligatoire."""
+    criteres = [c for c in criteres if code_utilisable(c.get("code_naf"))]
+    bruts, exemples, vus = [], [], set()
+
+    def ajouter(brut, combien):
+        bruts.append(brut)
+        for ex in _exemples_depuis_ch(brut, combien + 10):
+            if ex["identifiant"] not in vus and combien > 0:
+                vus.add(ex["identifiant"])
+                exemples.append(ex)
+                combien -= 1
+
+    for c in criteres:
+        if len(exemples) >= maxi:
+            break
+        ajouter(rechercher_ch(c["code_naf"], mot=c.get("mot"), type_societe="plc"), 1)
+        ajouter(rechercher_ch(c["code_naf"], mot=c.get("mot"), type_societe="ltd"), 1)
+    if criteres and len(exemples) < maxi:
+        ajouter(rechercher_ch(criteres[0]["code_naf"], mot=criteres[0].get("mot")), maxi - len(exemples))
+    return exemples[:maxi], bruts
+
+
 # --- Secours : Wikidata --------------------------------------------------------
 
 REQUETE_WIKIDATA = """
@@ -264,6 +346,9 @@ def noms_dans_reponses(bruts: list[dict]) -> set[tuple[str, str]]:
         if b.get("source") == "registre_fr":
             for e in rep.get("results", []) or []:
                 trouves.add((e.get("siren"), e.get("nom_complet")))
+        elif b.get("source") == "companies_house":
+            for e in rep.get("items", []) or []:
+                trouves.add((e.get("company_number"), e.get("company_name")))
         elif b.get("source") == "wikidata":
             for x in _lignes_wikidata(rep):
                 trouves.add((x["ent"]["value"].rsplit("/", 1)[-1], x.get("entLabel", {}).get("value")))
@@ -282,6 +367,9 @@ def alleger_bruts(bruts: list[dict]) -> list[dict]:
         elif b.get("source") == "wikidata":
             rep = {"results": {"bindings": [{"ent": x["ent"], "entLabel": x.get("entLabel", {})}
                                             for x in _lignes_wikidata(rep)]}}
+        elif b.get("source") == "companies_house":
+            rep = {"items": [{"company_number": e.get("company_number"), "company_name": e.get("company_name")}
+                             for e in rep.get("items", []) or []]}
         sortie.append({"source": b.get("source"), "requete": b.get("requete"), "reponse": rep})
     return sortie
 

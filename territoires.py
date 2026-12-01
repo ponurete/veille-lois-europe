@@ -8,10 +8,11 @@ from __future__ import annotations
 import datetime as dt
 import re
 
-from analyste.entreprises import exemples_france, exemples_ue
+from analyste.entreprises import exemples_france, exemples_ue, exemples_uk
 from collecteur import ue as eurlex
+from collecteur import uk as legisuk
 from collecteur.france import ClientLegifrance, ErreurLegifrance, choisir_numero
-from trieur import est_rectificatif, filtrer_france, filtrer_ue
+from trieur import est_rectificatif, filtrer_france, filtrer_uk, filtrer_ue
 
 
 class Territoire:
@@ -19,6 +20,7 @@ class Territoire:
     nom = ""
     pays = ""                         # pour la consigne d'analyse (« français », « de l'Union européenne »)
     nomenclature = "NAF rév. 2 (France)"
+    nomenclature_affichee = "NAF"     # FR : code NAF complet ; ailleurs : code NACE européen (4 chiffres)
     delai_defaut = 1
     libelle_defaut = "lendemain de la publication"
     afficher_pays = False             # afficher le pays de chaque entreprise (textes de l'UE)
@@ -93,7 +95,8 @@ class UnionEuropeenne(Territoire):
     code, nom = "EU", "🇪🇺 Union européenne"
     pays = "de l'Union européenne (applicable dans les 27 États membres)"
     nomenclature = "NACE rév. 2 européenne, sous sa forme détaillée NAF (format NN.NNX)"
-    delai_defaut = 20                 # art. 297 TFUE : 20e jour suivant la publication si l'acte ne dit rien
+    nomenclature_affichee = "NACE"
+    delai_defaut = 20                # art. 297 TFUE : 20e jour suivant la publication si l'acte ne dit rien
     libelle_defaut = "20 jours après la publication"
     afficher_pays = True
     geographie = False
@@ -123,4 +126,49 @@ class UnionEuropeenne(Territoire):
         return f"EU:{eurlex.celex_d_origine(ligne['source_id'])}"
 
 
-TERRITOIRES = {"FR": France, "EU": UnionEuropeenne}
+class RoyaumeUni(Territoire):
+    code, nom = "UK", "🇬🇧 Royaume-Uni"
+    pays = ("britannique (Royaume-Uni). Si le texte ne s'applique qu'à l'Écosse, au pays de Galles ou à "
+            "l'Irlande du Nord, dis-le dans « en_bref » et « concerne »")
+    nomenclature = "NACE rév. 2 (équivalent du SIC 2007 britannique), sous sa forme détaillée NAF (format NN.NNX)"
+    nomenclature_affichee = "NACE"
+    delai_defaut = 0                  # sans précision, une loi britannique s'applique dès son adoption
+    libelle_defaut = "date d'adoption (règle britannique par défaut)"
+    afficher_pays = False
+    geographie = False
+    erreurs_source = (legisuk.ErreurLegislationUK,)
+
+    def __init__(self):
+        self._rectifs = {}
+
+    def nouveaux_textes(self, jour=None):
+        sortie = []
+        for t in legisuk.derniers_textes():
+            if jour is not None and t.date_publication != jour:
+                continue
+            if t.rectificatif:
+                self._rectifs[t.ref] = t.ref_origine
+            sortie.append({"source_id": t.ref, "titre": t.titre, "nature": t.nature,
+                           "date_publication": t.date_publication, "lien": t.lien})
+        return sortie
+
+    def filtrer(self, titre, nature):
+        return filtrer_uk(titre, nature)
+
+    def est_rectificatif(self, source_id, titre):
+        return "/correction/" in source_id
+
+    def texte_complet(self, source_id):
+        return legisuk.texte_complet(source_id)
+
+    def extrait_pour_ia(self, contenu, limite):
+        return legisuk.extrait_pour_ia(contenu, limite)
+
+    def exemples(self, criteres, tailles):
+        return exemples_uk(criteres, tailles)
+
+    def origine_du_rectificatif(self, con, ligne):
+        return f"UK:{ligne['source_id'].split('/correction/')[0]}"
+
+
+TERRITOIRES = {"FR": France, "EU": UnionEuropeenne, "UK": RoyaumeUni}

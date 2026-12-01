@@ -157,6 +157,36 @@ def filtrer_ue(titre: str, nature: str) -> tuple[bool, str]:
     return True, "à examiner par l'IA"
 
 
+# --- Royaume-Uni ----------------------------------------------------------------
+
+REGLES_EXCLUSION_UK: list[tuple[str, str]] = [
+    (r"\b(traffic|road|roads|parking|bus lanes?|cycle routes?|speed limits?|pedestrian|clearway|"
+     r"one-way|waiting|loading|motorway|trunk road|footpath|bridleway)\b.*\border\b|"
+     r"\(temporary (prohibition|restriction)|temporary (traffic|speed)|prohibition of (driving|traffic|waiting)|"
+     r"\b[ABM]\d{1,4}\b.*(order|restriction)", "texte local (circulation routière)"),
+    (r"harbour (revision|empowerment)|development consent|offshore wind|windfarm|wind farm|transmission assets|"
+     r"generating station|solar (farm|park)|railway order|tramway|light rail|\bdcos?\b|(compulsory purchase)",
+     "autorisation d'un seul projet (infrastructure)"),
+    (r"\b(school|academy|college|hospital|nhs (trust|foundation)|parish|borough|district|county council|"
+     r"electoral|wards?|polling)\b.*\b(order|regulations)\b.*(change|dissolution|establishment|closure|boundar|arrangements)|"
+     r"electoral changes|local government boundary|\(electoral arrangements\)", "texte local (organisation publique)"),
+    (r"designation of .* (school|area)|\bappointment\b|\bjudicial pensions\b|lord lieutenant", "mesure nominative"),
+    (r"restriction of flying|\(abandonment\)|\btaxis \(|\bstopping[- ]up\b|street .*order", "mesure locale ou ponctuelle"),
+    (r"statutory guidance|code of practice .* (police|prison)", "orientation administrative, pas une obligation"),
+]
+_REGLES_UK = [(re.compile(m, re.I), r) for m, r in REGLES_EXCLUSION_UK]
+
+
+def filtrer_uk(titre: str, nature: str) -> tuple[bool, str]:
+    titre = _apostrophes(titre)
+    if nature == "Autre":
+        return False, "type de texte non suivi"
+    for motif, raison in _REGLES_UK:
+        if motif.search(titre):
+            return False, raison
+    return True, "à examiner par l'IA"
+
+
 _ACCORD_INTERNATIONAL = re.compile(
     r"autorisant (l'approbation|la ratification|l'adhésion)|portant publication (de l'accord|de la convention|"
     r"du protocole|de l'amendement|de l'échange de lettres)", re.I)

@@ -219,9 +219,20 @@ def _nombres(texte: str) -> set[str]:
     return sortie
 
 
+def _nombres_anglais(texte: str) -> set[str]:
+    """Convention anglaise : « 1,000.50 » = mille virgule cinquante."""
+    t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", texte or "")
+    sortie = set()
+    for n in re.findall(r"\d+(?:\.\d+)?", t):
+        if "." in n:
+            n = n.rstrip("0").rstrip(".")
+        sortie.add(n.lstrip("0") or "0")
+    return sortie
+
+
 def chiffres_inconnus(phrase: str, source: str) -> set[str]:
-    """Chiffres de la phrase absents du texte officiel (doit être vide)."""
-    return _nombres(phrase) - _nombres(source)
+    """Chiffres de la phrase (en français) absents du texte officiel, quelle que soit sa langue (doit être vide)."""
+    return _nombres(phrase) - (_nombres(source) | _nombres_anglais(source))
 
 
 def controler_chiffres(analyse: dict, source: str) -> tuple[dict, list[str]]:

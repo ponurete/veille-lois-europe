@@ -88,7 +88,8 @@ def traiter(con, tg, cfg, ia, terr, publier: bool) -> None:
     if not (publier and tg and groupe):
         print(f"   (publication désactivée ou groupe Telegram {terr.nom} non installé : alertes gardées en attente)")
         return
-    publier_alertes(con, tg, groupe, terr.code, afficher_pays=terr.afficher_pays)
+    publier_alertes(con, tg, groupe, terr.code, afficher_pays=terr.afficher_pays,
+                    nomenclature=terr.nomenclature_affichee)
     envoyer_rappels(con, tg, groupe, terr.code)
     if source_ok:
         traiter_rectificatifs(con, tg, ia, groupe, terr.code, lambda l: p.charger_contenu(con, terr, l),
