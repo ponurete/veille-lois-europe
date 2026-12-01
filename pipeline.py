@@ -37,6 +37,10 @@ def collecter(con, terr: Territoire, jour: dt.date | None = None) -> int:
                             date_publication=t["date_publication"].isoformat(), lien=t["lien"],
                             statut=statut, raison=raison, est_rectificatif=statut == "rectificatif"):
             nouveaux += 1
+            if t.get("contenu") is not None and statut != "ecarte_regles":
+                # Source qui fournit déjà le texte intégral (ex. secours DILA) : on le garde tout de suite
+                db.maj_texte(con, f"{terr.code}:{t['source_id']}", contenu=t["contenu"],
+                             notice=t.get("notice", ""), nor=t.get("nor", ""))
     # Les règles ont pu être améliorées : on les réapplique à tout texte pas encore publié
     for statut in ("a_trier", "a_analyser", "analyse"):
         for l in db.textes_par_statut(con, terr.code, statut):

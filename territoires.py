@@ -11,6 +11,7 @@ import re
 from analyste.entreprises import exemples_france, exemples_ue, exemples_uk, exemples_wikidata_pays
 from analyste.portee import portee_ue
 from collecteur import de as bgbl
+from collecteur.dila import ErreurDILA, SecoursDILA
 from collecteur import ue as eurlex
 from collecteur import uk as legisuk
 from collecteur.france import ClientLegifrance, ErreurLegifrance, choisir_numero
@@ -64,11 +65,16 @@ class Territoire:
 
 
 class France(Territoire):
+    """Source principale : API Légifrance (PISTE). Secours automatique : données ouvertes de la DILA,
+    si PISTE refuse la connexion (cela arrive par moments depuis les serveurs de GitHub)."""
     code, nom, pays = "FR", "🇫🇷 France", "français"
-    erreurs_source = (ErreurLegifrance,)
+    erreurs_source = (ErreurLegifrance, ErreurDILA)
 
-    def __init__(self):
+    def __init__(self, log=print):
         self._legi = None
+        self._secours = SecoursDILA()
+        self._legi_en_panne = False
+        self.log = log
 
     @property
     def legi(self) -> ClientLegifrance:
@@ -77,14 +83,23 @@ class France(Territoire):
         return self._legi
 
     def nouveaux_textes(self, jour=None):
-        numeros = self.legi.derniers_numeros(combien=10)
-        numero = choisir_numero(numeros, jour) if jour else None
-        textes = []
-        for n in ([numero] if numero else numeros[:3]):        # sans date : les 3 derniers JO (rattrapage)
-            for t in self.legi.textes_du_numero(n):
-                textes.append({"source_id": t.id, "titre": t.titre, "nature": t.nature,
-                               "date_publication": t.date_publication, "lien": t.lien})
-        return textes
+        try:
+            numeros = self.legi.derniers_numeros(combien=10)
+            numero = choisir_numero(numeros, jour) if jour else None
+            textes = []
+            for n in ([numero] if numero else numeros[:3]):    # sans date : les 3 derniers JO (rattrapage)
+                for t in self.legi.textes_du_numero(n):
+                    textes.append({"source_id": t.id, "titre": t.titre, "nature": t.nature,
+                                   "date_publication": t.date_publication, "lien": t.lien})
+            return textes
+        except ErreurLegifrance as ex:
+            self._legi_en_panne = True
+            self.log(f"   ↪️  Légifrance indisponible ({str(ex)[:90]}) : bascule sur les données ouvertes de la DILA")
+            return [{"source_id": ident, "titre": t["titre"], "nature": t["nature"],
+                     "date_publication": t["date_publication"], "lien": t["lien"],
+                     "contenu": t["contenu"], "notice": t["notice"], "nor": t["nor"]}
+                    for ident, t in self._secours.textes().items()
+                    if jour is None or t["date_publication"] == jour]
 
     def filtrer(self, titre, nature):
         return filtrer_france(titre, nature)
@@ -93,7 +108,15 @@ class France(Territoire):
         return est_rectificatif(titre)
 
     def texte_complet(self, source_id):
-        return self.legi.texte_complet(source_id)
+        if not self._legi_en_panne:
+            try:
+                return self.legi.texte_complet(source_id)
+            except ErreurLegifrance:
+                self._legi_en_panne = True
+        t = self._secours.textes().get(source_id)
+        if not t:
+            raise ErreurDILA(f"{source_id} absent des données ouvertes récentes.")
+        return {"notice": t["notice"], "contenu": t["contenu"], "nor": t["nor"], "titre": ""}
 
     def exemples(self, criteres, tailles):
         return exemples_france(criteres, tailles)
