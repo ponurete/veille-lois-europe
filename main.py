@@ -146,7 +146,9 @@ def main() -> int:
         print(f"   {r['territoire']} · {r['tache']:<9} · {r['fournisseur']}:{r['modele']} : "
               f"{r['reussis']} réussis, {r['echecs']} échecs")
     print(f"   File d'attente IA : {attente} texte(s)")
-    ecrire_etat_md(con, plantage, attente)
+    import os
+    if not os.getenv("VEILLE_DB"):          # essai sur une copie de la base : le tableau de bord ne bouge pas
+        ecrire_etat_md(con, plantage, attente)
     return 1 if plantage else 0
 
 
