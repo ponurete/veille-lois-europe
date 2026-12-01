@@ -112,7 +112,7 @@ def analyser(con, terr: Territoire, ia: ClientIA, maxi: int | None = None, log=p
             notice, contenu = charger_contenu(con, terr, l)
             extrait = terr.extrait_pour_ia(contenu, limite - len(notice) - 600)
             brut, modele = ia.demander_json(
-                "analyse", systeme_analyse(l["categorie"], terr.pays, terr.nomenclature),
+                "analyse", systeme_analyse(l["categorie"], terr.pays, terr.nomenclature, terr.consigne_analyse),
                 message_analyse(l["titre"], l["nature"], l["date_publication"], notice, extrait, limite))
         except QuotaEpuise:
             log("   ⏳ Quotas IA épuisés : les analyses restantes seront faites à la prochaine exécution.")
@@ -125,6 +125,9 @@ def analyser(con, terr: Territoire, ia: ClientIA, maxi: int | None = None, log=p
 
         analyse = nettoyer_analyse(brut, l["date_publication"], contenu=contenu,
                                    delai_defaut=terr.delai_defaut, libelle_defaut=terr.libelle_defaut)
+        portee = terr.portee(contenu, brut)
+        if portee is not None:
+            analyse["portee"] = portee       # pays concernés ([] = tout le territoire)
         # Aucun chiffre qui ne figure pas dans le texte officiel
         analyse, bloquants = controler_chiffres(analyse, f"{l['titre']} {notice} {contenu}")
         if bloquants:

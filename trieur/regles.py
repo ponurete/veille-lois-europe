@@ -120,8 +120,6 @@ REGLES_EXCLUSION_UE: list[tuple[str, str]] = [
     (r"autorisation de l'union pour (le|la|les) (produit|famille)|génétiquement modifiés?|"
      r"en tant que nouvel aliment|autorisant la mise sur le marché de|renouvellement de l'autorisation de .* en tant qu'additif",
      "autorisation d'un produit précis"),
-    (r"exonération .* (d'un|d'une) (navire|aéronef)|concernant (le|la) (république|royaume) .* (dérogation|mesure particulière)"
-     r" .* (tva|taxe sur la valeur ajoutée)", "dérogation accordée à un seul État"),
     (r"^décision .* relative à la conclusion|concernant la signature|signature et (à )?l'application provisoire|"
      r"relative à la signature", "signature ou conclusion d'un accord international"),
     (r"reportant la date d'expiration de l'approbation|prolongeant la période d'approbation|"

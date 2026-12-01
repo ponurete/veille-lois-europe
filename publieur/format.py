@@ -11,6 +11,7 @@ import html
 import re
 
 from analyste import LIBELLES_TAILLES, pastille
+from analyste.portee import libelle_portee
 
 LIMITE = 4096
 MENTION_IA = "⚙️ <i>Analyse générée par IA — vérifier le texte officiel avant toute décision.</i>"
@@ -57,6 +58,8 @@ def message_alerte(texte: dict, analyse: dict, exemples: list[dict], *, aujourd_
         haut.append(f"📅 <b>En vigueur :</b> {vig}")
         for ech in a["echeances"][:3]:
             haut.append(f"   • {date_fr(ech['date'])} : {e(ech['description'])}")
+        if a.get("portee") is not None:          # textes de l'UE : tous les pays, ou seulement certains
+            haut.append(f"🌍 <b>Portée :</b> {e(libelle_portee(a['portee']))}")
         tailles = ", ".join(LIBELLES_TAILLES[t] for t in c["tailles"]) or "toutes tailles"
         secteurs = ", ".join(c["secteurs"])
         if texte["categorie"] == "CLIENTS":

@@ -23,6 +23,9 @@ def apercu(ligne) -> str:
     lignes.append(f"📅 En vigueur : {vig}")
     for e in a["echeances"]:
         lignes.append(f"   • {_d(e['date'])} : {e['description']}")
+    if a.get("portee") is not None:
+        from analyste.portee import libelle_portee
+        lignes.append(f"🌍 Portée : {libelle_portee(a['portee'])}")
     tailles = ", ".join(LIBELLES_TAILLES[t] for t in c["tailles"]) or "toutes tailles"
     secteurs = ", ".join(c["secteurs"])
     if ligne["categorie"] == "CLIENTS":

@@ -9,6 +9,7 @@ import datetime as dt
 import re
 
 from analyste.entreprises import exemples_france, exemples_ue, exemples_uk, exemples_wikidata_pays
+from analyste.portee import portee_ue
 from collecteur import de as bgbl
 from collecteur import ue as eurlex
 from collecteur import uk as legisuk
@@ -47,6 +48,12 @@ class Territoire:
 
     def exemples(self, criteres: list[dict], tailles: list[str]) -> tuple[list[dict], list[dict]]:
         raise NotImplementedError
+
+    consigne_analyse = ""              # consigne d'analyse propre au territoire
+
+    def portee(self, contenu: str, brut: dict) -> list[str] | None:
+        """Pays concernés à l'intérieur du territoire ([] = tout le territoire ; None = sans objet)."""
+        return None
 
     def origine_du_rectificatif(self, con, ligne) -> str | None:
         """Identifiant (en base) du texte corrigé par ce rectificatif."""
@@ -122,6 +129,15 @@ class UnionEuropeenne(Territoire):
 
     def exemples(self, criteres, tailles):
         return exemples_ue(criteres, tailles)
+
+    consigne_analyse = (
+        "Ajoute la clé \"etats_concernes\" : la liste des États membres de l'UE concernés SI le texte ne "
+        "s'applique qu'à certains pays (ex. décision adressée à l'Italie, mesure limitée à certains États), "
+        "en noms français courts (ex. [\"Italie\", \"Espagne\"]) ; sinon une liste vide []. "
+        "Si le texte ne vise que certains pays, dis-le aussi dans \"en_bref\".")
+
+    def portee(self, contenu, brut):
+        return portee_ue(contenu, brut.get("etats_concernes"))
 
     def origine_du_rectificatif(self, con, ligne):
         return f"EU:{eurlex.celex_d_origine(ligne['source_id'])}"

@@ -58,10 +58,12 @@ Règles :
 - Écris en français, même si le texte est dans une autre langue."""
 
 
-def systeme_analyse(categorie: str, pays: str = "français", nomenclature: str = "NAF rév. 2 (France)") -> str:
+def systeme_analyse(categorie: str, pays: str = "français", nomenclature: str = "NAF rév. 2 (France)",
+                    consigne: str = "") -> str:
     h = charger_config("hashtags.json")
-    return SYSTEME_ANALYSE.format(pays=pays, categorie=categorie, nomenclature=nomenclature,
-                                  hashtags=" ".join(h["secteurs"] + h["themes"]))
+    texte = SYSTEME_ANALYSE.format(pays=pays, categorie=categorie, nomenclature=nomenclature,
+                                   hashtags=" ".join(h["secteurs"] + h["themes"]))
+    return texte + ("\n" + consigne if consigne else "")
 
 
 def message_analyse(titre: str, nature: str, date_publication: str, notice: str, contenu: str,
