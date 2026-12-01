@@ -26,6 +26,15 @@
         "clients": 4,
         "rappels": 5
       }
+    },
+    "DE": {
+      "chat_id": -1005946536185,
+      "titre": "🇩🇪 Allemagne",
+      "sujets": {
+        "alertes": 3,
+        "clients": 4,
+        "rappels": 5
+      }
     }
   },
   "admin_chat_id": 6506738131,

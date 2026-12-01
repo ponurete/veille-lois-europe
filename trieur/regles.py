@@ -187,6 +187,44 @@ def filtrer_uk(titre: str, nature: str) -> tuple[bool, str]:
     return True, "à examiner par l'IA"
 
 
+# --- Allemagne ------------------------------------------------------------------
+
+REGLES_EXCLUSION_DE: list[tuple[str, str]] = [
+    (r"luftverkehrs-ordnung|flugverfahren|streckenführungen|meldepunkt|flugbeschränkungsgebiet|"
+     r"flugsicherung.*festlegung", "procédure de navigation aérienne (routes, points de report)"),
+    (r"bekanntmachung der neufassung|neufassung de[rs]", "republication consolidée, aucun changement de fond"),
+    (r"zuständigkeitsanpassung|organisationserlass|geschäftsbereich", "organisation interne de l'administration"),
+    (r"besoldung|beamt|soldat|richterbesoldung|versorgungsbezüge|laufbahn|dienstrecht|bundeswehr",
+     "statut des agents publics"),
+    (r"\bwahl(gesetz|ordnung|kreis)|bundestagswahl|wahlprüfung", "élections"),
+    (r"ernennung|bestellung de[rs]|verleihung", "mesure nominative"),
+    (r"vertragsgesetz|zu dem (abkommen|übereinkommen|vertrag|protokoll)|zustimmungsgesetz",
+     "ratification d'un accord international"),
+]
+_REGLES_DE = [(re.compile(m, re.I), r) for m, r in REGLES_EXCLUSION_DE]
+
+
+def est_rectificatif_de(titre: str) -> bool:
+    return bool(re.match(r"^\s*berichtigung\b", titre, re.I))
+
+
+def filtrer_de(titre: str, nature: str) -> tuple[bool, str]:
+    t = _apostrophes(titre)
+    if nature == "Autre" and not est_rectificatif_de(t):
+        return False, "type de texte non suivi (annonce, avis…)"
+    for motif, raison in _REGLES_DE:
+        if motif.search(t):
+            # Les accords fiscaux ou commerciaux (ex. conventions contre la double imposition) restent suivis
+            if raison.startswith("ratification") and _ACCORD_ECONOMIQUE_DE.search(t):
+                continue
+            return False, raison
+    return True, "à examiner par l'IA"
+
+
+_ACCORD_ECONOMIQUE_DE = re.compile(r"doppelbesteuerung|steuer|zoll|handel|investition|freihandel|sozialversicherung",
+                                   re.I)
+
+
 _ACCORD_INTERNATIONAL = re.compile(
     r"autorisant (l'approbation|la ratification|l'adhésion)|portant publication (de l'accord|de la convention|"
     r"du protocole|de l'amendement|de l'échange de lettres)", re.I)

@@ -8,11 +8,12 @@ from __future__ import annotations
 import datetime as dt
 import re
 
-from analyste.entreprises import exemples_france, exemples_ue, exemples_uk
+from analyste.entreprises import exemples_france, exemples_ue, exemples_uk, exemples_wikidata_pays
+from collecteur import de as bgbl
 from collecteur import ue as eurlex
 from collecteur import uk as legisuk
 from collecteur.france import ClientLegifrance, ErreurLegifrance, choisir_numero
-from trieur import est_rectificatif, filtrer_france, filtrer_uk, filtrer_ue
+from trieur import est_rectificatif, est_rectificatif_de, filtrer_de, filtrer_france, filtrer_uk, filtrer_ue
 
 
 class Territoire:
@@ -171,4 +172,45 @@ class RoyaumeUni(Territoire):
         return f"UK:{ligne['source_id'].split('/correction/')[0]}"
 
 
-TERRITOIRES = {"FR": France, "EU": UnionEuropeenne, "UK": RoyaumeUni}
+class Allemagne(Territoire):
+    code, nom, pays = "DE", "🇩🇪 Allemagne", "allemand (texte fédéral, applicable dans toute l'Allemagne)"
+    nomenclature = "NACE rév. 2 (équivalent du WZ 2008 allemand), sous sa forme détaillée NAF (format NN.NNX)"
+    nomenclature_affichee = "NACE"
+    delai_defaut = 14                 # art. 82 de la Loi fondamentale : 14e jour suivant la parution
+    libelle_defaut = "14 jours après la parution (règle allemande par défaut)"
+    geographie = False
+    erreurs_source = (bgbl.ErreurBGBl,)
+
+    def nouveaux_textes(self, jour=None):
+        return [{"source_id": t.ref, "titre": t.titre, "nature": t.nature, "date_publication": t.date_publication,
+                 "lien": t.lien}
+                for t in bgbl.derniers_textes() if jour is None or t.date_publication == jour]
+
+    def filtrer(self, titre, nature):
+        return filtrer_de(titre, nature)
+
+    def est_rectificatif(self, source_id, titre):
+        return est_rectificatif_de(titre)
+
+    def texte_complet(self, source_id):
+        return bgbl.texte_complet(source_id)
+
+    def extrait_pour_ia(self, contenu, limite):
+        return bgbl.extrait_pour_ia(contenu, limite)
+
+    def exemples(self, criteres, tailles):
+        return _exemples_de(criteres, tailles)
+
+    def origine_du_rectificatif(self, con, ligne):
+        """« Berichtigung der Verordnung zur … » -> texte publié dont le titre contient « Verordnung zur … »."""
+        coeur = re.sub(r"^\s*berichtigung\s+(der|des|zur|zum|von)?\s*", "", ligne["titre"], flags=re.I).strip()
+        if len(coeur) < 15:
+            return None
+        r = con.execute("SELECT id FROM textes WHERE territoire=? AND id<>? AND instr(lower(titre), lower(?)) > 0",
+                        (self.code, ligne["id"], coeur[:120])).fetchone()
+        return r["id"] if r else None
+
+
+_exemples_de = exemples_wikidata_pays("DE", "Allemagne")
+
+TERRITOIRES = {"FR": France, "EU": UnionEuropeenne, "UK": RoyaumeUni, "DE": Allemagne}

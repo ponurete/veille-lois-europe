@@ -196,6 +196,23 @@ def exemples_france(criteres: list[dict], tailles: list[str], maxi: int = 4) -> 
     return exemples[:maxi], bruts
 
 
+# --- Pays sans registre officiel consultable par secteur : Wikidata --------------
+
+def exemples_wikidata_pays(pays: str, nom_pays: str):
+    """Fabrique la fonction d'exemples d'un pays sans registre utilisable (ex. Allemagne) : Wikidata seul,
+    entreprises actives uniquement (preuve d'activité récente), « (source : Wikidata) » affiché."""
+    def exemples(criteres: list[dict], tailles: list[str], maxi: int = 4) -> tuple[list[dict], list[dict]]:
+        criteres = [c for c in criteres if code_utilisable(c.get("code_naf"))]
+        try:
+            ex, bruts = exemples_wikidata(pays, criteres, maxi=maxi)
+        except requests.RequestException:
+            return [], []
+        for e in ex:
+            e["pays"] = e.get("pays") or nom_pays
+        return ex, bruts
+    return exemples
+
+
 # --- Royaume-Uni : Companies House (registre officiel, clé gratuite) ------------
 
 API_CH = "https://api.company-information.service.gov.uk/advanced-search/companies"
@@ -290,7 +307,9 @@ SELECT DISTINCT ?ent ?entLabel ?villeLabel ?paysLabel WHERE {{
   # Preuve d'activité récente : effectif ou chiffre d'affaires déclaré en 2020 ou après
   {{ ?ent p:P1128/pq:P585 ?quand }} UNION {{ ?ent p:P2139/pq:P585 ?quand }}
   FILTER(YEAR(?quand) >= 2020)
-  OPTIONAL {{ ?ent wdt:P159 ?ville }}
+  OPTIONAL {{ ?ent wdt:P159 ?ville . OPTIONAL {{ ?ville wdt:P17 ?paysVille }} }}
+  # Siège dans le pays recherché (évite une filiale étrangère rattachée à plusieurs pays)
+  FILTER(!BOUND(?paysVille) || ?paysVille = ?pays)
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "fr,en". }}
 }} LIMIT 10
 """

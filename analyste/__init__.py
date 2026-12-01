@@ -102,15 +102,25 @@ _REGLES_RELATIVES = [
     (re.compile(r"(le )?jour suivant (celui de )?sa publication|lendemain de sa publication", re.I), 1,
      "lendemain de la publication"),
     (re.compile(r"(le )?jour de sa publication", re.I), 0, "jour de la publication"),
+    # Allemand : « tritt am Tag nach der Verkündung in Kraft »
+    (re.compile(r"am tag nach (der|ihrer|seiner) verkündung in kraft", re.I), 1, "lendemain de la publication"),
+    (re.compile(r"mit dem tag (der|ihrer|seiner) verkündung in kraft|am tag (der|ihrer|seiner) verkündung in kraft",
+                re.I), 0, "jour de la publication"),
 ]
+_PREMIER_DU_MOIS_SUIVANT = re.compile(
+    r"am ersten tag des (auf die|der) verkündung folgenden (kalender)?monats in kraft", re.I)
 
 
 def date_relative(contenu: str, date_publication: str) -> tuple[str, str] | None:
     """Lit dans le texte une entrée en vigueur exprimée par rapport à la publication
-    (ex. « le vingtième jour suivant celui de sa publication »)."""
+    (ex. « le vingtième jour suivant celui de sa publication », « am Tag nach der Verkündung »)."""
+    pub = dt.date.fromisoformat(date_publication)
+    if _PREMIER_DU_MOIS_SUIVANT.search(contenu or ""):
+        suivant = (pub.replace(day=28) + dt.timedelta(days=4)).replace(day=1)
+        return suivant.isoformat(), "1er jour du mois suivant la publication"
     for motif, jours, libelle in _REGLES_RELATIVES:
         if motif.search(contenu or ""):
-            return (dt.date.fromisoformat(date_publication) + dt.timedelta(days=jours)).isoformat(), libelle
+            return (pub + dt.timedelta(days=jours)).isoformat(), libelle
     return None
 
 
