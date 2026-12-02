@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 02/12 12h53 | — | 0 |
-| 🇪🇺 Union européenne | ✅ | 02/12 12h53 | — | 4 |
-| 🇬🇧 Royaume-Uni | ✅ | 02/12 12h53 | — | 1 |
-| 🇩🇪 Allemagne | ✅ | 02/12 07h46 | — | 2 |
-| 🇪🇸 Espagne | ✅ | 02/12 12h56 | — | 0 |
+| 🇫🇷 France | ✅ | 02/12 15h09 | — | 0 |
+| 🇪🇺 Union européenne | ✅ | 02/12 15h09 | — | 4 |
+| 🇬🇧 Royaume-Uni | ✅ | 02/12 15h09 | — | 2 |
+| 🇩🇪 Allemagne | ⚠️ en panne | 02/12 07h46 | 02/12/2026 14:12 UTC — https://www.recht.bund.de/rss/feeds/rss_bgbl-1.xml?nn=211452 ne répond pas correctement (SSLError). | 2 |
+| 🇪🇸 Espagne | ✅ | 02/12 15h12 | — | 0 |
 
 - Textes en attente de l'IA : 3
 - Plantages consécutifs : 0
@@ -31,6 +31,6 @@
 | FR | relecture | gemini:gemini-3.5-flash-lite | 19 | 1 |
 | FR | tri | groq:openai/gpt-oss-20b | 33 | 23 |
 | FR | tri | groq:qwen/qwen3.8-27b | 1 | 0 |
-| UK | analyse | groq:openai/gpt-oss-120b | 1 | 0 |
-| UK | relecture | groq:openai/gpt-oss-120b | 2 | 0 |
-| UK | tri | groq:openai/gpt-oss-20b | 1 | 0 |
+| UK | analyse | groq:openai/gpt-oss-120b | 2 | 0 |
+| UK | relecture | groq:openai/gpt-oss-120b | 3 | 0 |
+| UK | tri | groq:openai/gpt-oss-20b | 2 | 0 |
