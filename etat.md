@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 06/12 05h38 | — | 0 |
-| 🇪🇺 Union européenne | ✅ | 06/12 05h38 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 06/12 05h38 | — | 0 |
+| 🇫🇷 France | ✅ | 06/12 06h59 | — | 0 |
+| 🇪🇺 Union européenne | ✅ | 06/12 06h59 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 06/12 06h59 | — | 0 |
 | 🇩🇪 Allemagne | ✅ | 06/12 05h38 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 06/12 05h38 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 06/12 07h01 | — | 0 |
 
 - Textes en attente de l'IA : 1
 - Plantages consécutifs : 0
@@ -15,7 +15,7 @@
 
 | Territoire | Tâche | Modèle | Réussis | Échecs |
 |---|---|---|---|---|
-| ES | analyse | groq:openai/gpt-oss-120b | 5 | 0 |
+| ES | analyse | groq:openai/gpt-oss-120b | 6 | 0 |
 | FR | analyse | groq:openai/gpt-oss-120b | 5 | 3 |
 | FR | relecture | gemini:gemini-3.5-flash-lite | 2 | 0 |
 | FR | relecture | groq:openai/gpt-oss-120b | 7 | 5 |
