@@ -9,7 +9,7 @@ import json
 import re
 
 from analyste import chiffres_inconnus
-from commun import db
+from commun import db, secteurs
 from commun.ia import ClientIA, ErreurIA, QuotaEpuise
 from publieur import SUJETS
 from publieur.format import (boutons_alerte, message_alerte, message_rappel, message_rectificatif)
@@ -39,6 +39,16 @@ def _message_publie(con, texte_id: str, type_: str = "alerte"):
                        (texte_id, type_)).fetchone()
 
 
+def sujet_de_rubrique(tg: ClientTelegram, groupe: dict, rubrique: str) -> int:
+    """Numéro du sujet Telegram de cette rubrique (secteur) ; le crée la première fois qu'il sert.
+    Le numéro est mémorisé dans la configuration du groupe (enregistrée par le programme principal)."""
+    cle = f"rubrique:{secteurs.cle_valide(rubrique) or 'general'}"
+    if cle not in groupe["sujets"]:
+        res = tg.appeler("createForumTopic", chat_id=groupe["chat_id"], name=secteurs.nom_rubrique(cle.split(":")[1]))
+        groupe["sujets"][cle] = res["message_thread_id"]
+    return groupe["sujets"][cle]
+
+
 def publier_alertes(con, tg: ClientTelegram, groupe: dict, territoire: str, *, prefixe_pays: str | None = None,
                     afficher_pays: bool = False, nomenclature: str = "NAF", aujourd_hui: dt.date | None = None,
                     log=print) -> int:
@@ -50,7 +60,11 @@ def publier_alertes(con, tg: ClientTelegram, groupe: dict, territoire: str, *, p
             continue
         analyse = json.loads(l["analyse_json"])
         exemples = json.loads(l["exemples_json"] or "[]")
-        sujet = groupe["sujets"]["alertes" if l["categorie"] == "ENTREPRISES" else "clients"]
+        try:
+            sujet = sujet_de_rubrique(tg, groupe, analyse.get("rubrique") or secteurs.rubrique_par_defaut(analyse))
+        except ErreurTelegram as ex:
+            log(f"   ⚠️  création du sujet impossible ({ex}) : réessai à la prochaine exécution")
+            break
         texte = message_alerte(dict(l), analyse, exemples, aujourd_hui=aujourd_hui, prefixe_pays=prefixe_pays,
                                afficher_pays=afficher_pays, nomenclature=nomenclature)
         try:

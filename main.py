@@ -137,6 +137,10 @@ def main() -> int:
             plantage = True
             print(f"❌ Plantage pendant le territoire {code} :\n{traceback.format_exc()}")
 
+    # Sujets créés pendant l'exécution (rubriques par secteur) : on mémorise leurs numéros
+    from publieur import enregistrer_config
+    enregistrer_config(cfg)
+
     # Plantages consécutifs
     nb = int(db.lire_etat(con, "plantages_consecutifs", "0")) + 1 if plantage else 0
     db.ecrire_etat(con, "plantages_consecutifs", nb)

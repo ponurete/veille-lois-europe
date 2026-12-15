@@ -10,9 +10,9 @@ from commun import RACINE
 
 CHEMIN_CONFIG = RACINE / "config" / "telegram.json"
 
+# Sujets créés à l'installation d'un groupe. Les sujets par secteur (rubriques) sont créés automatiquement
+# la première fois qu'une alerte de ce secteur est publiée (voir config/secteurs.json).
 SUJETS = {
-    "alertes": "🚨 Alertes entreprises",
-    "clients": "👥 Lois clients",
     "rappels": "⏰ Rappels",
 }
 

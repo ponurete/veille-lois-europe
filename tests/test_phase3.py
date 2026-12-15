@@ -1,7 +1,10 @@
 """Tests de la phase 3 (Telegram imité : rien n'est envoyé pour de vrai)."""
 
+import copy
 import datetime as dt
 import json
+
+import pytest
 
 from commun import db
 from publieur import territoire_du_nom
@@ -16,11 +19,17 @@ AUJ = dt.date(2026, 11, 30)
 class FauxTelegram:
     def __init__(self):
         self.envois = []
+        self.sujets_crees = []
 
     def envoyer(self, chat_id, texte, *, sujet_id=None, boutons=None, repondre_a=None):
         self.envois.append({"chat_id": chat_id, "texte": texte, "sujet_id": sujet_id, "boutons": boutons,
                             "repondre_a": repondre_a})
         return {"message_id": 100 + len(self.envois)}
+
+    def appeler(self, methode, **params):
+        assert methode == "createForumTopic"
+        self.sujets_crees.append(params["name"])
+        return {"message_thread_id": 500 + len(self.sujets_crees)}
 
 
 class FausseIA:
@@ -28,7 +37,15 @@ class FausseIA:
         return {"explication": "La date du 12 décembre remplace celle du 21 décembre."}, "faux"
 
 
-GROUPE = {"chat_id": -1001234567890, "sujets": {"alertes": 11, "clients": 12, "rappels": 13}}
+_GROUPE = {"chat_id": -1001234567890, "sujets": {"rappels": 13}}
+GROUPE = None   # copie neuve pour chaque test : la publication y ajoute les sujets créés
+
+
+@pytest.fixture(autouse=True)
+def _groupe_neuf():
+    global GROUPE
+    GROUPE = copy.deepcopy(_GROUPE)
+    yield
 
 
 def analyse(date_ev="2027-03-01", **kw):
@@ -56,7 +73,7 @@ def base(tmp_path, statut="analyse", categorie="ENTREPRISES", date_ev="2027-03-0
 def test_format_alerte_html_et_bloc_depliable():
     m = message_alerte({"titre": "t", "categorie": "ENTREPRISES", "lien": "l"}, analyse(),
                        [{"nom": "A & B", "ville": "PARIS", "lien": "https://x/1", "source": "registre_fr"}], aujourd_hui=AUJ)
-    assert m.startswith("🟠 <b>[Décret] SMIC &lt;+1,6 %&gt; &amp; co</b>")       # caractères spéciaux échappés
+    assert m.startswith("🚨 Entreprises · 🟠 <b>[Décret] SMIC &lt;+1,6 %&gt; &amp; co</b>")   # caractères échappés
     assert "<blockquote expandable>🎯 <b>Visées en particulier :</b>" in m
     assert '<a href="https://x/1">A &amp; B</a> (Paris)' in m
     assert m.rstrip().endswith("vérifier le texte officiel avant toute décision.</i>")
@@ -80,7 +97,10 @@ def test_rappels_planifies_selon_le_delai(tmp_path):
 def test_publication_puis_rappel_avec_lien_vers_alerte(tmp_path):
     con, tg = base(tmp_path), FauxTelegram()
     assert publier_alertes(con, tg, GROUPE, "FR", aujourd_hui=AUJ, log=lambda *_: None) == 1
-    assert tg.envois[0]["sujet_id"] == 11                                 # sujet « Alertes entreprises »
+    # Texte sur le SMIC (#Salaires) : le thème emploi l'emporte sur le secteur des boulangeries visées ;
+    # le sujet est créé automatiquement la première fois
+    assert tg.sujets_crees == ["👥 Emploi, salaires & social"]
+    assert tg.envois[0]["sujet_id"] == 501 and GROUPE["sujets"]["rubrique:emploi"] == 501
     assert tg.envois[0]["boutons"] == [("📜 Texte officiel", "https://www.legifrance.gouv.fr/jorf/id/A")]
     assert publier_alertes(con, tg, GROUPE, "FR", aujourd_hui=AUJ, log=lambda *_: None) == 0   # jamais deux fois
     # 30 jours avant le 01/03/2027 = 30/01/2027
@@ -88,15 +108,25 @@ def test_publication_puis_rappel_avec_lien_vers_alerte(tmp_path):
     assert envoyer_rappels(con, tg, GROUPE, "FR", aujourd_hui=dt.date(2027, 1, 30), log=lambda *_: None) == 1
     rappel = tg.envois[-1]
     assert rappel["sujet_id"] == 13 and rappel["texte"].startswith("⏰ <b>J-30</b>")
-    assert rappel["boutons"] == [("🔗 Voir l'alerte d'origine", "https://t.me/c/1234567890/11/101")]
+    assert rappel["boutons"] == [("🔗 Voir l'alerte d'origine", "https://t.me/c/1234567890/501/101")]
     assert envoyer_rappels(con, tg, GROUPE, "FR", aujourd_hui=dt.date(2027, 1, 31), log=lambda *_: None) == 0
     assert envoyer_rappels(con, tg, GROUPE, "FR", aujourd_hui=dt.date(2027, 2, 22), log=lambda *_: None) == 1  # J-7
 
 
-def test_lois_clients_dans_le_bon_sujet(tmp_path):
+def test_lois_clients_marquees_et_rubrique_choisie_par_l_ia(tmp_path):
     con, tg = base(tmp_path, categorie="CLIENTS"), FauxTelegram()
+    a = analyse()
+    a["rubrique"] = "emploi"
+    db.maj_texte(con, "FR:A", analyse_json=a)
     publier_alertes(con, tg, GROUPE, "FR", aujourd_hui=AUJ, log=lambda *_: None)
-    assert tg.envois[0]["sujet_id"] == 12
+    assert tg.sujets_crees == ["👥 Emploi, salaires & social"]
+    assert tg.envois[0]["texte"].startswith("👥 Clients · ")
+    # Deuxième alerte de la même rubrique : le sujet existe déjà, il n'est pas recréé
+    db.ajouter_texte(con, id_="FR:B", territoire="FR", source_id="B", titre="Décret 2", nature="Décret",
+                     date_publication="2026-11-28", lien="l", statut="analyse")
+    db.maj_texte(con, "FR:B", categorie="ENTREPRISES", analyse_json=a, exemples_json=[])
+    publier_alertes(con, tg, GROUPE, "FR", aujourd_hui=AUJ, log=lambda *_: None)
+    assert len(tg.sujets_crees) == 1 and tg.envois[1]["sujet_id"] == tg.envois[0]["sujet_id"]
 
 
 def test_rectificatif_en_reponse_au_message_d_origine(tmp_path):
@@ -110,7 +140,7 @@ def test_rectificatif_en_reponse_au_message_d_origine(tmp_path):
     n = traiter_rectificatifs(con, tg, FausseIA(), GROUPE, "FR", lambda l: ("", contenu), log=lambda *_: None)
     assert n == 1
     r = tg.envois[-1]
-    assert r["repondre_a"] == 101 and r["sujet_id"] == 11            # réponse au message d'origine, même sujet
+    assert r["repondre_a"] == 101 and r["sujet_id"] == 501           # réponse au message d'origine, même sujet
     assert "Rectificatif" in r["texte"]
     statuts = dict(con.execute("SELECT id, statut FROM textes").fetchall())
     assert statuts["FR:Z"] == "rectificatif_sans_original"
@@ -128,7 +158,7 @@ def test_rectificatif_sans_texte_disponible_ne_plante_pas(tmp_path):
 
     n = traiter_rectificatifs(con, tg, FausseIA(), GROUPE, "FR", source_en_panne, log=lambda *_: None)
     assert n == 1                                            # publié quand même, sans planter
-    r = tg.envoyer_dernier = tg.envois[-1]
+    r = tg.envois[-1]
     assert r["repondre_a"] == 101 and "voir le texte officiel" in r["texte"]
     assert r["boutons"] == [("📜 Texte officiel", "https://lf/R")]
 

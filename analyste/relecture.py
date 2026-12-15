@@ -39,9 +39,13 @@ Ta mission :
    d'établissements, mesure de quelques jours, diplôme ou formation sans obligation pour les employeurs.
    Le lecteur veut UNIQUEMENT les textes qui changent concrètement quelque chose pour des entreprises.
 
+4. Choisis la RUBRIQUE (secteur) où ranger l'alerte : UNE seule clé de la liste « Rubriques possibles »,
+   celle du secteur le plus concerné. Une règle qui touche toutes les entreprises sur un thème précis va dans
+   la rubrique de ce thème (ex. SMIC -> emploi ; TVA -> fiscalite) ; « general » seulement si aucune ne convient.
+
 Réponds UNIQUEMENT en JSON :
 {"profils": [{"numero": 1, "code_naf": "NN.NNX" ou null, "mot": "..." ou null, "departements": [...] ou null}],
- "hashtags": ["#..."],
+ "hashtags": ["#..."], "rubrique": "cle",
  "utile": true ou false, "raison": "une phrase"}"""
 
 
@@ -56,6 +60,8 @@ def message_relecture(titre: str, categorie: str, analyse: dict, notice: str,
     if notice:
         lignes.append(f"Notice officielle : {notice[:1200]}")
     lignes.append("Hashtags proposés : " + " ".join(analyse["hashtags"]))
+    from commun import secteurs
+    lignes.append("Rubriques possibles :\n" + secteurs.liste_pour_ia())
     autorises = []
     for i, v in enumerate(analyse["visees"], 1):
         cands = naf.candidats(v.get("code_naf"), v["profil"])

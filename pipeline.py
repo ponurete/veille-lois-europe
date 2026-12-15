@@ -7,12 +7,13 @@ Chaque étape reprend les textes restés en file d'attente lors des exécutions 
 from __future__ import annotations
 
 import datetime as dt
+import json
 
 from analyste import controler_chiffres, message_analyse, nettoyer_analyse, systeme_analyse
 from analyste.entreprises import alleger_bruts, verifier_exemples
 from analyste.relecture import (SYSTEME_EXEMPLES, SYSTEME_RELECTURE, appliquer_relecture, filtrer_exemples,
                                 message_exemples, message_relecture)
-from commun import db
+from commun import db, secteurs
 from commun.ia import ClientIA, ErreurIA, QuotaEpuise
 from territoires import Territoire
 from trieur import SYSTEME_TRI, message_tri, normaliser_categorie
@@ -22,7 +23,7 @@ def collecter(con, terr: Territoire, jour: dt.date | None = None) -> int:
     """Enregistre les nouveaux textes. Renvoie le nombre de nouveaux."""
     nouveaux = 0
     for t in terr.nouveaux_textes(jour):
-        garder, raison = terr.filtrer(t["titre"], t["nature"])
+        garder, raison = filtrer_avec_exclusions(terr, t["titre"], t["nature"])
         rectif = terr.est_rectificatif(t["source_id"], t["titre"])
         if rectif:
             statut, raison = "rectificatif", "correction d'un texte précédent"
@@ -44,10 +45,24 @@ def collecter(con, terr: Territoire, jour: dt.date | None = None) -> int:
     # Les règles ont pu être améliorées : on les réapplique à tout texte pas encore publié
     for statut in ("a_trier", "a_analyser", "analyse"):
         for l in db.textes_par_statut(con, terr.code, statut):
-            garder, raison = terr.filtrer(l["titre"], l["nature"])
+            garder, raison = filtrer_avec_exclusions(terr, l["titre"], l["nature"])
             if not garder:
                 db.maj_texte(con, l["id"], statut="ecarte_regles", raison=raison)
+            elif statut == "analyse" and l["analyse_json"]:
+                raison = secteurs.exclu_par_analyse(json.loads(l["analyse_json"]))
+                if raison:
+                    db.maj_texte(con, l["id"], statut="ecarte_ia", categorie="ECARTE", raison=raison)
     return nouveaux
+
+
+def filtrer_avec_exclusions(terr: Territoire, titre: str, nature: str) -> tuple[bool, str]:
+    """Règles du territoire + secteurs que le lecteur ne suit pas (ex. agriculture)."""
+    garder, raison = terr.filtrer(titre, nature)
+    if garder:
+        exclu = secteurs.exclu_par_titre(titre)
+        if exclu:
+            return False, exclu
+    return garder, raison
 
 
 def charger_contenu(con, terr: Territoire, ligne) -> tuple[str, str]:
@@ -71,7 +86,7 @@ def trier(con, terr: Territoire, ia: ClientIA, maxi: int | None = None, log=prin
             break
         try:
             notice, contenu = charger_contenu(con, terr, l)
-            rep, modele = ia.demander_json("tri", SYSTEME_TRI,
+            rep, modele = ia.demander_json("tri", SYSTEME_TRI + "\n" + secteurs.consigne_exclusion(),
                                            message_tri(l["titre"], l["nature"], notice, contenu[:1500], limite))
         except QuotaEpuise:
             log("   ⏳ Quotas IA épuisés : les textes restants seront triés à la prochaine exécution.")
@@ -165,6 +180,13 @@ def analyser(con, terr: Territoire, ia: ClientIA, maxi: int | None = None, log=p
             stats["ecartes_relecture"] = stats.get("ecartes_relecture", 0) + 1
             log(f"   🗑️  écarté à la relecture : {l['titre'][:80]} ({raison[:100]})")
             continue
+        exclu = secteurs.exclu_par_analyse(analyse)     # ex. texte qui ne vise que des exploitations agricoles
+        if exclu:
+            db.maj_texte(con, l["id"], statut="ecarte_ia", categorie="ECARTE", raison=exclu, modele_analyse=modele)
+            log(f"   🗑️  {exclu} : {l['titre'][:80]}")
+            continue
+        # Rubrique (sujet Telegram) : choix de la relecture, vérifié, sinon déduction par le programme
+        analyse["rubrique"] = secteurs.cle_valide(rep.get("rubrique")) or secteurs.rubrique_par_defaut(analyse)
 
         criteres = [{"code_naf": v["code_naf"], "mot": v.get("mot"),
                      "departements": v.get("departements") if terr.geographie else None}

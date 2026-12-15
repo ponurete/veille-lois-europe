@@ -46,7 +46,8 @@ def message_alerte(texte: dict, analyse: dict, exemples: list[dict], *, aujourd_
 
     def construire() -> str:
         titre = a["titre_court"] or texte["titre"]
-        ligne1 = f"{pastille(a['date_entree_vigueur'], aujourd_hui)} <b>[{e(a['type_texte'])}] {e(titre)}</b>"
+        badge = "👥 Clients" if texte.get("categorie") == "CLIENTS" else "🚨 Entreprises"
+        ligne1 = f"{badge} · {pastille(a['date_entree_vigueur'], aujourd_hui)} <b>[{e(a['type_texte'])}] {e(titre)}</b>"
         if prefixe_pays:
             ligne1 = f"{e(prefixe_pays)} · {ligne1}"
         haut = [ligne1, f"📌 <b>En bref :</b> {e(a['en_bref'])}"]

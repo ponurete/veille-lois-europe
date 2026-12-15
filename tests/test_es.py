@@ -41,6 +41,13 @@ def test_regles_es():
                       "Décret royal (Real Decreto)")[0]
     assert filtrer_es("Convenio entre el Reino de España y Chile para evitar la doble imposición", "Accord (Acuerdo)")[0]
     assert est_rectificatif_es("Corrección de errores del Real Decreto 1044/2026, de 25 de noviembre")
+    assert not filtrer_es("Resolución por la que se publican los precios de venta al público de determinadas labores "
+                          "de tabaco", "Résolution (Resolución)")[0]
+    assert not filtrer_es("Resolución por la que se publica el Acuerdo de verificación de los planes de estudios",
+                          "Résolution (Resolución)")[0]
+    conv = "Convention collective (Convenio colectivo)"
+    assert not filtrer_es("Resolución por la que se registra la revisión salarial del Convenio colectivo de Patentes Talgo, SL", conv)[0]
+    assert filtrer_es("Resolución por la que se registra el Convenio colectivo estatal de clubs náuticos", conv)[0]
 
 
 def test_dates_espagnoles():

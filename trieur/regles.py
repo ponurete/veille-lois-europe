@@ -204,7 +204,12 @@ REGLES_EXCLUSION_ES: list[tuple[str, str]] = [
      "élections ou calendrier administratif"),
     (r"comisión asesora|comisión interministerial|consejo asesor|observatorio",
      "organe consultatif de l'administration"),
+    (r"precios? de venta al público de (las )?labores de tabaco|precios de venta .* tabaco",
+     "liste de prix de produits précis (tabac)"),
+    (r"planes? de estudios|títulos? (universitarios?|oficiales? de (grado|máster))|verificación de los planes",
+     "programme d'études ou diplôme"),
 ]
+_CONVENTION_DE_BRANCHE = re.compile(r"\bsector\b|estatal|general|ámbito|interprofesional|nacional", re.I)
 _REGLES_ES = [(re.compile(m, re.I), r) for m, r in REGLES_EXCLUSION_ES]
 _ACCORD_ECONOMIQUE_ES = re.compile(r"doble imposición|evasión fiscal|aduan|comercio|inversiones|seguridad social", re.I)
 
@@ -217,6 +222,8 @@ def filtrer_es(titre: str, nature: str) -> tuple[bool, str]:
     t = _apostrophes(titre)
     if nature.startswith("Autre") and not est_rectificatif_es(t):
         return False, "type de texte non suivi"
+    if nature.startswith("Convention collective") and not _CONVENTION_DE_BRANCHE.search(t):
+        return False, "convention collective d'une seule entreprise"
     for motif, raison in _REGLES_ES:
         if motif.search(t):
             if raison == "accord international" and _ACCORD_ECONOMIQUE_ES.search(t):
