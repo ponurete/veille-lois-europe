@@ -116,6 +116,23 @@ def test_rectificatif_en_reponse_au_message_d_origine(tmp_path):
     assert statuts["FR:Z"] == "rectificatif_sans_original"
 
 
+def test_rectificatif_sans_texte_disponible_ne_plante_pas(tmp_path):
+    """Cas réel du 15/12/2026 : le texte d'un rectificatif de l'UE était introuvable à la source (404)."""
+    con, tg = base(tmp_path), FauxTelegram()
+    publier_alertes(con, tg, GROUPE, "FR", aujourd_hui=AUJ, log=lambda *_: None)
+    db.ajouter_texte(con, id_="FR:R", territoire="FR", source_id="R", titre="Décret n° 1 relatif au SMIC (rectificatif)",
+                     nature="Décret", date_publication="2026-12-01", lien="https://lf/R", statut="rectificatif")
+
+    def source_en_panne(ligne):
+        raise RuntimeError("http://…/celex/32026R2707R(01) ne répond pas correctement (404).")
+
+    n = traiter_rectificatifs(con, tg, FausseIA(), GROUPE, "FR", source_en_panne, log=lambda *_: None)
+    assert n == 1                                            # publié quand même, sans planter
+    r = tg.envoyer_dernier = tg.envois[-1]
+    assert r["repondre_a"] == 101 and "voir le texte officiel" in r["texte"]
+    assert r["boutons"] == [("📜 Texte officiel", "https://lf/R")]
+
+
 def test_titre_d_origine_et_lien():
     assert titre_d_origine("Arrêté du 15 septembre 2026 relatif au port (rectificatif)") == \
         "Arrêté du 15 septembre 2026 relatif au port"

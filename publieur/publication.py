@@ -138,12 +138,23 @@ def traiter_rectificatifs(con, tg: ClientTelegram, ia: ClientIA, groupe: dict, t
             # Le texte corrigé n'a jamais été publié (écarté, ou antérieur au logiciel) : rien à faire
             db.maj_texte(con, l["id"], statut="rectificatif_sans_original")
             continue
+        # Texte de la correction : s'il est indisponible à la source (ex. pas encore en HTML), on publie
+        # quand même la réponse, avec le lien officiel — jamais de plantage pour un rectificatif
         try:
             _, contenu = charger_contenu(l)
-            rep, _ = ia.demander_json("tri", SYSTEME_RECTIFICATIF, f"Titre : {l['titre']}\n\n{contenu[:3000]}")
-            explication = str(rep.get("explication") or "").strip()
-            if not explication or chiffres_inconnus(explication, contenu + " " + l["titre"]):
-                explication = "Le journal officiel a publié une correction de ce texte (détail ci-dessous)."
+        except Exception as ex:                       # source injoignable, texte absent (404)…
+            log(f"   ⚠️  texte du rectificatif indisponible ({str(ex)[:80]}) : publication avec le lien seul")
+            contenu = ""
+        try:
+            explication = ""
+            if contenu.strip():
+                rep, _ = ia.demander_json("tri", SYSTEME_RECTIFICATIF, f"Titre : {l['titre']}\n\n{contenu[:3000]}")
+                explication = str(rep.get("explication") or "").strip()
+                if chiffres_inconnus(explication, contenu + " " + l["titre"]):
+                    explication = ""
+            if not explication:
+                explication = ("Le journal officiel a publié une correction de ce texte"
+                               + (" (détail ci-dessous)." if contenu.strip() else " : voir le texte officiel."))
             res = tg.envoyer(origine["chat_id"], message_rectificatif(explication, contenu),
                              sujet_id=origine["sujet_id"], repondre_a=origine["message_id"],
                              boutons=[("📜 Texte officiel", l["lien"])])

@@ -88,12 +88,25 @@ def traiter(con, tg, cfg, ia, terr, publier: bool) -> None:
     if not (publier and tg and groupe):
         print(f"   (publication désactivée ou groupe Telegram {terr.nom} non installé : alertes gardées en attente)")
         return
-    publier_alertes(con, tg, groupe, terr.code, afficher_pays=terr.afficher_pays,
-                    nomenclature=terr.nomenclature_affichee)
-    envoyer_rappels(con, tg, groupe, terr.code)
+    # Trois étapes indépendantes : un problème dans l'une n'empêche pas les autres
+    etapes = [
+        ("alertes", lambda: publier_alertes(con, tg, groupe, terr.code, afficher_pays=terr.afficher_pays,
+                                            nomenclature=terr.nomenclature_affichee)),
+        ("rappels", lambda: envoyer_rappels(con, tg, groupe, terr.code)),
+    ]
     if source_ok:
-        traiter_rectificatifs(con, tg, ia, groupe, terr.code, lambda l: p.charger_contenu(con, terr, l),
-                              trouver_origine=lambda l: terr.origine_du_rectificatif(con, l))
+        etapes.append(("rectificatifs", lambda: traiter_rectificatifs(
+            con, tg, ia, groupe, terr.code, lambda l: p.charger_contenu(con, terr, l),
+            trouver_origine=lambda l: terr.origine_du_rectificatif(con, l))))
+    echecs = []
+    for nom, etape in etapes:
+        try:
+            etape()
+        except Exception:
+            echecs.append(nom)
+            print(f"   ❌ Étape « {nom} » en échec :\n{traceback.format_exc()}")
+    if echecs:
+        raise RuntimeError(f"étapes en échec pour {terr.nom} : {', '.join(echecs)}")
 
 
 def main() -> int:
