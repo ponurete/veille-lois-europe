@@ -26,7 +26,8 @@
         "clients": 4,
         "rappels": 5,
         "rubrique:finance": 108,
-        "rubrique:fiscalite": 110
+        "rubrique:fiscalite": 110,
+        "rubrique:numerique": 112
       }
     },
     "DE": {
