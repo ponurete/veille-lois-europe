@@ -23,7 +23,9 @@
       "sujets": {
         "alertes": 3,
         "clients": 4,
-        "rappels": 5
+        "rappels": 5,
+        "rubrique:industrie": 101,
+        "rubrique:fiscalite": 103
       }
     },
     "UK": {
