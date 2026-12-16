@@ -13,7 +13,8 @@
         "rubrique:energie": 186,
         "rubrique:agroalimentaire": 191,
         "rubrique:btp": 193,
-        "rubrique:transport": 195
+        "rubrique:transport": 195,
+        "rubrique:numerique": 200
       }
     },
     "EU": {
