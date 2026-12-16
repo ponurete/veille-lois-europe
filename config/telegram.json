@@ -41,7 +41,10 @@
         "rubrique:transport": 114,
         "rubrique:energie": 119,
         "rubrique:culture": 121,
-        "rubrique:commerce": 124
+        "rubrique:commerce": 124,
+        "rubrique:sante": 129,
+        "rubrique:education": 131,
+        "rubrique:services": 134
       }
     },
     "DE": {
