@@ -36,7 +36,8 @@
         "rubrique:finance": 108,
         "rubrique:fiscalite": 110,
         "rubrique:numerique": 112,
-        "rubrique:transport": 114
+        "rubrique:transport": 114,
+        "rubrique:energie": 119
       }
     },
     "DE": {
