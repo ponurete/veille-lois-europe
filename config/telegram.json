@@ -6,7 +6,14 @@
       "sujets": {
         "alertes": 5,
         "clients": 6,
-        "rappels": 7
+        "rappels": 7,
+        "rubrique:industrie": 180,
+        "rubrique:emploi": 182,
+        "rubrique:fiscalite": 184,
+        "rubrique:energie": 186,
+        "rubrique:agroalimentaire": 191,
+        "rubrique:btp": 193,
+        "rubrique:transport": 195
       }
     },
     "EU": {
