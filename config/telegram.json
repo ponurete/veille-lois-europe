@@ -31,7 +31,8 @@
         "rubrique:numerique": 105,
         "rubrique:transport": 108,
         "rubrique:agroalimentaire": 110,
-        "rubrique:commerce": 117
+        "rubrique:commerce": 117,
+        "rubrique:finance": 123
       }
     },
     "UK": {
