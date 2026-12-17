@@ -2,13 +2,13 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 17/12 09h52 | — | 5 |
-| 🇪🇺 Union européenne | ✅ | 17/12 09h52 | — | 12 |
-| 🇬🇧 Royaume-Uni | ✅ | 17/12 10h01 | — | 5 |
-| 🇩🇪 Allemagne | ✅ | 17/12 10h01 | — | 2 |
-| 🇪🇸 Espagne | ✅ | 17/12 10h03 | — | 0 |
+| 🇫🇷 France | ✅ | 17/12 10h48 | — | 5 |
+| 🇪🇺 Union européenne | ✅ | 17/12 10h48 | — | 12 |
+| 🇬🇧 Royaume-Uni | ✅ | 17/12 10h48 | — | 5 |
+| 🇩🇪 Allemagne | ✅ | 17/12 10h48 | — | 2 |
+| 🇪🇸 Espagne | ✅ | 17/12 10h48 | — | 0 |
 
-- Textes en attente de l'IA : 3
+- Textes en attente de l'IA : 1
 - Plantages consécutifs : 0
 
 ## Appels à l'IA aujourd'hui
@@ -23,15 +23,15 @@
 | ES | analyse | groq:openai/gpt-oss-120b | 0 | 1 |
 | ES | relecture | groq:openai/gpt-oss-120b | 1 | 0 |
 | ES | tri | groq:openai/gpt-oss-20b | 3 | 0 |
-| EU | analyse | gemini:gemini-3.1-flash-lite | 2 | 0 |
-| EU | analyse | gemini:gemini-3.5-flash-lite | 3 | 2 |
-| EU | analyse | groq:openai/gpt-oss-120b | 7 | 14 |
-| EU | relecture | gemini:gemini-3.1-flash-lite | 1 | 0 |
-| EU | relecture | gemini:gemini-3.5-flash-lite | 4 | 1 |
-| EU | relecture | groq:openai/gpt-oss-120b | 18 | 9 |
+| EU | analyse | gemini:gemini-3.1-flash-lite | 3 | 0 |
+| EU | analyse | gemini:gemini-3.5-flash-lite | 3 | 3 |
+| EU | analyse | groq:openai/gpt-oss-120b | 8 | 14 |
+| EU | relecture | gemini:gemini-3.1-flash-lite | 2 | 0 |
+| EU | relecture | gemini:gemini-3.5-flash-lite | 5 | 2 |
+| EU | relecture | groq:openai/gpt-oss-120b | 18 | 10 |
 | EU | tri | groq:openai/gpt-oss-20b | 17 | 11 |
 | EU | tri | groq:qwen/qwen3.8-27b | 2 | 0 |
-| FR | analyse | groq:openai/gpt-oss-120b | 20 | 4 |
+| FR | analyse | groq:openai/gpt-oss-120b | 21 | 4 |
 | FR | relecture | gemini:gemini-3.5-flash-lite | 3 | 0 |
 | FR | relecture | groq:openai/gpt-oss-120b | 9 | 9 |
 | FR | tri | groq:openai/gpt-oss-20b | 61 | 50 |
