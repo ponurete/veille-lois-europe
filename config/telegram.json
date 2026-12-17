@@ -27,7 +27,11 @@
         "clients": 4,
         "rappels": 5,
         "rubrique:industrie": 101,
-        "rubrique:fiscalite": 103
+        "rubrique:fiscalite": 103,
+        "rubrique:numerique": 105,
+        "rubrique:transport": 108,
+        "rubrique:agroalimentaire": 110,
+        "rubrique:commerce": 117
       }
     },
     "UK": {
@@ -57,7 +61,8 @@
         "alertes": 3,
         "clients": 4,
         "rappels": 5,
-        "rubrique:finance": 34
+        "rubrique:finance": 34,
+        "rubrique:sante": 36
       }
     }
   },
