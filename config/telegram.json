@@ -14,7 +14,9 @@
         "rubrique:agroalimentaire": 191,
         "rubrique:btp": 193,
         "rubrique:transport": 195,
-        "rubrique:numerique": 200
+        "rubrique:numerique": 200,
+        "rubrique:education": 205,
+        "rubrique:finance": 207
       }
     },
     "EU": {
