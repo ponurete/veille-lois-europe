@@ -16,7 +16,11 @@
         "rubrique:transport": 195,
         "rubrique:numerique": 200,
         "rubrique:education": 205,
-        "rubrique:finance": 207
+        "rubrique:finance": 207,
+        "rubrique:commerce": 211,
+        "rubrique:services": 215,
+        "rubrique:sante": 219,
+        "rubrique:culture": 223
       }
     },
     "EU": {
