@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 21/12 13h57 | — | 0 |
-| 🇪🇺 Union européenne | ✅ | 21/12 13h57 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 21/12 13h57 | — | 1 |
-| 🇩🇪 Allemagne | ✅ | 21/12 13h57 | — | 4 |
-| 🇪🇸 Espagne | ✅ | 21/12 13h57 | — | 0 |
+| 🇫🇷 France | ✅ | 21/12 15h00 | — | 0 |
+| 🇪🇺 Union européenne | ✅ | 21/12 15h00 | — | 1 |
+| 🇬🇧 Royaume-Uni | ✅ | 21/12 15h01 | — | 1 |
+| 🇩🇪 Allemagne | ✅ | 21/12 15h01 | — | 4 |
+| 🇪🇸 Espagne | ✅ | 21/12 15h01 | — | 0 |
 
 - Textes en attente de l'IA : 0
 - Plantages consécutifs : 0
@@ -21,7 +21,9 @@
 | ES | analyse | groq:openai/gpt-oss-120b | 1 | 0 |
 | ES | relecture | groq:openai/gpt-oss-120b | 1 | 0 |
 | ES | tri | groq:openai/gpt-oss-20b | 4 | 0 |
-| EU | tri | groq:openai/gpt-oss-20b | 2 | 0 |
+| EU | analyse | groq:openai/gpt-oss-120b | 1 | 0 |
+| EU | relecture | groq:openai/gpt-oss-120b | 2 | 0 |
+| EU | tri | groq:openai/gpt-oss-20b | 4 | 0 |
 | UK | analyse | groq:openai/gpt-oss-120b | 1 | 0 |
 | UK | relecture | groq:openai/gpt-oss-120b | 1 | 0 |
 | UK | tri | groq:openai/gpt-oss-20b | 3 | 0 |
