@@ -58,7 +58,8 @@
         "rubrique:sante": 129,
         "rubrique:education": 131,
         "rubrique:services": 134,
-        "rubrique:btp": 140
+        "rubrique:btp": 140,
+        "rubrique:emploi": 151
       }
     },
     "DE": {
