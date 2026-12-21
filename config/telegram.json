@@ -71,7 +71,9 @@
         "rubrique:finance": 34,
         "rubrique:sante": 36,
         "rubrique:emploi": 40,
-        "rubrique:transport": 43
+        "rubrique:transport": 43,
+        "rubrique:fiscalite": 45,
+        "rubrique:energie": 48
       }
     }
   },
