@@ -70,7 +70,8 @@
         "rappels": 5,
         "rubrique:finance": 34,
         "rubrique:sante": 36,
-        "rubrique:emploi": 40
+        "rubrique:emploi": 40,
+        "rubrique:transport": 43
       }
     }
   },
