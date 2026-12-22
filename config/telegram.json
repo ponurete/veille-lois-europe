@@ -74,7 +74,10 @@
         "rubrique:emploi": 40,
         "rubrique:transport": 43,
         "rubrique:fiscalite": 45,
-        "rubrique:energie": 48
+        "rubrique:energie": 48,
+        "rubrique:industrie": 53,
+        "rubrique:services": 55,
+        "rubrique:numerique": 57
       }
     }
   },
