@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 23/12 05h53 | — | 0 |
-| 🇪🇺 Union européenne | ✅ | 23/12 05h53 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 23/12 05h53 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 23/12 05h53 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 23/12 05h53 | — | 0 |
+| 🇫🇷 France | ✅ | 23/12 06h50 | — | 0 |
+| 🇪🇺 Union européenne | ✅ | 23/12 06h50 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 23/12 06h50 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 23/12 06h50 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 23/12 06h50 | — | 0 |
 
 - Textes en attente de l'IA : 1
 - Plantages consécutifs : 0
@@ -15,4 +15,4 @@
 
 | Territoire | Tâche | Modèle | Réussis | Échecs |
 |---|---|---|---|---|
-| FR | analyse | groq:openai/gpt-oss-120b | 7 | 0 |
+| FR | analyse | groq:openai/gpt-oss-120b | 8 | 0 |
