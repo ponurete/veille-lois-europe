@@ -38,7 +38,8 @@
         "rubrique:agroalimentaire": 110,
         "rubrique:commerce": 117,
         "rubrique:finance": 123,
-        "rubrique:energie": 127
+        "rubrique:energie": 127,
+        "rubrique:sante": 152
       }
     },
     "UK": {
