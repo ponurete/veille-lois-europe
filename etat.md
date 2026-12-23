@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 23/12 08h00 | — | 0 |
+| 🇫🇷 France | ✅ | 23/12 09h06 | — | 0 |
 | 🇪🇺 Union européenne | ✅ | 23/12 08h00 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 23/12 08h00 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 23/12 08h00 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 23/12 08h00 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 23/12 09h07 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 23/12 09h07 | — | 7 |
+| 🇪🇸 Espagne | ✅ | 23/12 09h12 | — | 0 |
 
 - Textes en attente de l'IA : 1
 - Plantages consécutifs : 0
@@ -15,9 +15,17 @@
 
 | Territoire | Tâche | Modèle | Réussis | Échecs |
 |---|---|---|---|---|
+| DE | analyse | gemini:gemini-3.1-flash-lite | 1 | 0 |
+| DE | analyse | gemini:gemini-3.5-flash-lite | 2 | 1 |
+| DE | analyse | groq:openai/gpt-oss-120b | 5 | 5 |
+| DE | relecture | gemini:gemini-3.1-flash-lite | 1 | 0 |
+| DE | relecture | gemini:gemini-3.5-flash-lite | 2 | 1 |
+| DE | relecture | groq:openai/gpt-oss-120b | 8 | 7 |
+| DE | tri | groq:openai/gpt-oss-20b | 8 | 3 |
+| DE | tri | groq:qwen/qwen3.8-27b | 3 | 0 |
 | ES | analyse | gemini:gemini-3.5-flash-lite | 1 | 0 |
 | ES | analyse | groq:openai/gpt-oss-120b | 3 | 3 |
 | ES | relecture | gemini:gemini-3.5-flash-lite | 1 | 0 |
 | ES | relecture | groq:openai/gpt-oss-120b | 3 | 3 |
 | ES | tri | groq:openai/gpt-oss-20b | 6 | 0 |
-| FR | analyse | groq:openai/gpt-oss-120b | 9 | 0 |
+| FR | analyse | groq:openai/gpt-oss-120b | 10 | 0 |

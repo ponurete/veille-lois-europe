@@ -77,7 +77,8 @@
         "rubrique:energie": 48,
         "rubrique:industrie": 53,
         "rubrique:services": 55,
-        "rubrique:numerique": 57
+        "rubrique:numerique": 57,
+        "rubrique:btp": 67
       }
     }
   },
