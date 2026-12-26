@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 26/12 19h01 | — | 20 |
-| 🇪🇺 Union européenne | ⚠️ en panne | 26/12 11h11 | 26/12/2026 18:01 UTC — https://eur-lex.europa.eu/FR/display-feed.rss?rssId=165 ne répond pas correctement (202). | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 26/12 19h01 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 26/12 19h01 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 26/12 18h32 | — | 0 |
+| 🇫🇷 France | ✅ | 26/12 19h40 | — | 20 |
+| 🇪🇺 Union européenne | ⚠️ en panne | 26/12 11h11 | 26/12/2026 18:41 UTC — https://eur-lex.europa.eu/FR/display-feed.rss?rssId=165 ne répond pas correctement (202). | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 26/12 19h41 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 26/12 19h41 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 26/12 19h41 | — | 0 |
 
 - Textes en attente de l'IA : 0
 - Plantages consécutifs : 0
