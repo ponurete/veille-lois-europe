@@ -2,10 +2,10 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 26/12 05h46 | — | 19 |
-| 🇪🇺 Union européenne | ✅ | 26/12 05h46 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 26/12 05h46 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 26/12 05h46 | — | 0 |
+| 🇫🇷 France | ✅ | 26/12 06h42 | — | 19 |
+| 🇪🇺 Union européenne | ✅ | 26/12 06h42 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 26/12 06h42 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 26/12 06h42 | — | 0 |
 | 🇪🇸 Espagne | ✅ | 26/12 05h46 | — | 0 |
 
 - Textes en attente de l'IA : 1
@@ -16,7 +16,7 @@
 | Territoire | Tâche | Modèle | Réussis | Échecs |
 |---|---|---|---|---|
 | FR | analyse | gemini:gemini-3.5-flash-lite | 1 | 0 |
-| FR | analyse | groq:openai/gpt-oss-120b | 23 | 17 |
+| FR | analyse | groq:openai/gpt-oss-120b | 24 | 17 |
 | FR | relecture | gemini:gemini-3.1-flash-lite | 1 | 0 |
 | FR | relecture | gemini:gemini-3.5-flash-lite | 3 | 1 |
 | FR | relecture | groq:openai/gpt-oss-120b | 33 | 30 |
