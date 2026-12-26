@@ -1,12 +1,12 @@
-# État de la veille — 26/12/2026
+# État de la veille — 27/12/2026
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 26/12 23h35 | — | 20 |
-| 🇪🇺 Union européenne | ⚠️ en panne | 26/12 11h11 | 26/12/2026 22:36 UTC — https://eur-lex.europa.eu/FR/display-feed.rss?rssId=165 ne répond pas correctement (202). | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 26/12 23h36 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 26/12 23h36 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 26/12 23h36 | — | 0 |
+| 🇫🇷 France | ✅ | 27/12 00h04 | — | 0 |
+| 🇪🇺 Union européenne | ⚠️ en panne | 26/12 11h11 | 26/12/2026 23:04 UTC — https://eur-lex.europa.eu/FR/display-feed.rss?rssId=165 ne répond pas correctement (202). | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 27/12 00h04 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 27/12 00h05 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 27/12 00h05 | — | 0 |
 
 - Textes en attente de l'IA : 0
 - Plantages consécutifs : 0
@@ -15,9 +15,3 @@
 
 | Territoire | Tâche | Modèle | Réussis | Échecs |
 |---|---|---|---|---|
-| FR | analyse | gemini:gemini-3.5-flash-lite | 1 | 0 |
-| FR | analyse | groq:openai/gpt-oss-120b | 28 | 17 |
-| FR | relecture | gemini:gemini-3.1-flash-lite | 1 | 0 |
-| FR | relecture | gemini:gemini-3.5-flash-lite | 3 | 1 |
-| FR | relecture | groq:openai/gpt-oss-120b | 35 | 30 |
-| FR | tri | groq:openai/gpt-oss-20b | 56 | 46 |
