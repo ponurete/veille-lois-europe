@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 26/12 16h36 | — | 20 |
+| 🇫🇷 France | ✅ | 26/12 17h06 | — | 20 |
 | 🇪🇺 Union européenne | ✅ | 26/12 11h11 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 26/12 16h36 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 26/12 16h36 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 26/12 16h36 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 26/12 17h07 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 26/12 17h07 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 26/12 17h07 | — | 0 |
 
 - Textes en attente de l'IA : 0
 - Plantages consécutifs : 0
