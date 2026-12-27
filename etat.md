@@ -1,12 +1,12 @@
-# État de la veille — 27/12/2026
+# État de la veille — 28/12/2026
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 27/12 23h39 | — | 28 |
-| 🇪🇺 Union européenne | ✅ | 27/12 23h39 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 27/12 23h39 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 27/12 23h39 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 27/12 23h39 | — | 0 |
+| 🇫🇷 France | ✅ | 28/12 00h32 | — | 0 |
+| 🇪🇺 Union européenne | ✅ | 28/12 00h32 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 28/12 00h32 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 28/12 00h32 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 28/12 00h32 | — | 0 |
 
 - Textes en attente de l'IA : 0
 - Plantages consécutifs : 0
@@ -15,8 +15,3 @@
 
 | Territoire | Tâche | Modèle | Réussis | Échecs |
 |---|---|---|---|---|
-| FR | analyse | gemini:gemini-3.5-flash-lite | 2 | 0 |
-| FR | analyse | groq:openai/gpt-oss-120b | 31 | 22 |
-| FR | relecture | gemini:gemini-3.5-flash-lite | 6 | 0 |
-| FR | relecture | groq:openai/gpt-oss-120b | 49 | 43 |
-| FR | tri | groq:openai/gpt-oss-20b | 46 | 36 |
