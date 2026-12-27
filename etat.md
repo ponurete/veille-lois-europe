@@ -2,11 +2,11 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 27/12 17h10 | — | 28 |
-| 🇪🇺 Union européenne | ⚠️ en panne | 26/12 11h11 | 27/12/2026 16:10 UTC — https://eur-lex.europa.eu/FR/display-feed.rss?rssId=165 ne répond pas correctement (202). | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 27/12 17h12 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 27/12 17h12 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 27/12 17h12 | — | 0 |
+| 🇫🇷 France | ✅ | 27/12 18h07 | — | 28 |
+| 🇪🇺 Union européenne | ✅ | 27/12 18h07 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 27/12 18h07 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 27/12 18h07 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 27/12 18h07 | — | 0 |
 
 - Textes en attente de l'IA : 0
 - Plantages consécutifs : 0
