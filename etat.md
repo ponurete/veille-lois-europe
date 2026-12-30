@@ -2,23 +2,24 @@
 
 | Territoire | Source | Dernier succès | Dernière erreur | Alertes publiées aujourd'hui |
 |---|---|---|---|---|
-| 🇫🇷 France | ✅ | 30/12 05h56 | — | 30 |
-| 🇪🇺 Union européenne | ✅ | 30/12 05h59 | — | 0 |
-| 🇬🇧 Royaume-Uni | ✅ | 30/12 05h59 | — | 0 |
-| 🇩🇪 Allemagne | ✅ | 30/12 05h59 | — | 0 |
-| 🇪🇸 Espagne | ✅ | 30/12 05h59 | — | 0 |
+| 🇫🇷 France | ✅ | 30/12 06h53 | — | 41 |
+| 🇪🇺 Union européenne | ✅ | 30/12 06h57 | — | 0 |
+| 🇬🇧 Royaume-Uni | ✅ | 30/12 06h57 | — | 0 |
+| 🇩🇪 Allemagne | ✅ | 30/12 06h57 | — | 0 |
+| 🇪🇸 Espagne | ✅ | 30/12 06h57 | — | 0 |
 
-- Textes en attente de l'IA : 18
+- Textes en attente de l'IA : 6
 - Plantages consécutifs : 0
 
 ## Appels à l'IA aujourd'hui
 
 | Territoire | Tâche | Modèle | Réussis | Échecs |
 |---|---|---|---|---|
-| FR | analyse | gemini:gemini-3.1-flash-lite | 9 | 0 |
-| FR | analyse | gemini:gemini-3.5-flash-lite | 7 | 9 |
+| FR | analyse | gemini:gemini-3.1-flash-lite | 13 | 0 |
+| FR | analyse | gemini:gemini-3.5-flash-lite | 15 | 13 |
 | FR | analyse | groq:openai/gpt-oss-120b | 24 | 21 |
-| FR | relecture | gemini:gemini-3.5-flash-lite | 22 | 0 |
+| FR | relecture | gemini:gemini-3.1-flash-lite | 2 | 0 |
+| FR | relecture | gemini:gemini-3.5-flash-lite | 41 | 2 |
 | FR | relecture | groq:openai/gpt-oss-120b | 37 | 28 |
 | FR | tri | gemini:gemini-2.5-flash-lite | 0 | 6 |
 | FR | tri | gemini:gemma-4-31b-it | 2 | 4 |
